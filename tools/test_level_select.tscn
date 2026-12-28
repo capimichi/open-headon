@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://nx2rhkrr8qb5"]
+
+[ext_resource type="Script" path="res://tools/test_level_select.gd" id="1_test"]
+
+[node name="TestLevelSelect" type="Node"]
+script = ExtResource("1_test")

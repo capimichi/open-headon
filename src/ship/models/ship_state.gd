@@ -28,6 +28,8 @@ var selected_gun: int = 1     # 1..4
 var selected_special: int = 1 # 1..4
 
 var is_docked: bool = false
+## Map code (0x81-0x83) of the platform the ship is resting on; 0 when unknown.
+var docked_platform_code: int = 0
 var is_in_water: bool = false
 var is_alive: bool = true
 var respawn_timer: float = 0.0
@@ -44,12 +46,29 @@ var angle_step_index: int:
 func get_angle_radians() -> float:
 	return deg_to_rad(angle_degrees)
 
+## In Godot 2D (-Y is UP, +Y is DOWN):
+## 0° = DOWN (0, 1), 90° = RIGHT (1, 0), 180° = UP (0, -1), 270° = LEFT (-1, 0)
+static func direction_from_degrees(degrees: float) -> Vector2:
+	var rad := deg_to_rad(degrees)
+	return Vector2(sin(rad), cos(rad))
+
 ## Exact Newtonian heading vector for thrust, weapons, and particle recoil
 func get_thrust_direction() -> Vector2:
-	# In Godot 2D (-Y is UP, +Y is DOWN):
-	# 0° = DOWN (0, 1), 90° = RIGHT (1, 0), 180° = UP (0, -1), 270° = LEFT (-1, 0)
-	var rad = get_angle_radians()
-	return Vector2(sin(rad), cos(rad))
+	return direction_from_degrees(angle_degrees)
+
+## FUN_0040b330: angle * 0.1777... -> ftol (truncation towards zero) -> * 5.625.
+## It snaps every angle used by weapons and thrust to the 64-step grid, so
+## muzzle flashes and bullet paths line up with the rendered ship frame.
+static func quantize_degrees(degrees: float) -> float:
+	return float(int(degrees * (1.0 / STEP_ANGLE_DEGREES))) * STEP_ANGLE_DEGREES
+
+func get_quantized_angle_degrees() -> float:
+	return quantize_degrees(angle_degrees)
+
+## The out-of-control drift (0x43be48) is added to the working angle before the
+## grid snap in FUN_0040b330, which is why the runaway thrust pulls off-axis.
+func get_quantized_direction(offset_degrees: float = 0.0) -> Vector2:
+	return direction_from_degrees(quantize_degrees(angle_degrees + offset_degrees))
 
 ## Continuous rotation methods (smooth linear 216 deg/s)
 func rotate_left_continuous(delta: float) -> void:

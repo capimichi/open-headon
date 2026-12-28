@@ -1,0 +1,444 @@
+{
+  "0": {
+    "id": 0,
+    "name": "Arctic Conflict",
+    "width": 1480,
+    "height": 677,
+    "map_texture": "res://assets/standard/environment/level00.png",
+    "thumbnail": "res://assets/standard/environment/level00t.png",
+    "spawns": [
+      {
+        "x": 112,
+        "y": 636
+      },
+      {
+        "x": 1371,
+        "y": 91
+      }
+    ],
+    "platforms": [
+      {
+        "x_start": 75,
+        "x_end": 149,
+        "y": 644,
+        "height": 5,
+        "width": 75
+      },
+      {
+        "x_start": 468,
+        "x_end": 546,
+        "y": 164,
+        "height": 5,
+        "width": 79
+      },
+      {
+        "x_start": 789,
+        "x_end": 859,
+        "y": 600,
+        "height": 5,
+        "width": 71
+      },
+      {
+        "x_start": 1334,
+        "x_end": 1408,
+        "y": 99,
+        "height": 5,
+        "width": 75
+      }
+    ]
+  },
+  "1": {
+    "id": 1,
+    "name": "Aquatic Adventure",
+    "width": 1605,
+    "height": 638,
+    "map_texture": "res://assets/standard/environment/level01.png",
+    "thumbnail": "res://assets/standard/environment/level01t.png",
+    "spawns": [
+      {
+        "x": 248,
+        "y": 108
+      },
+      {
+        "x": 1426,
+        "y": 407
+      }
+    ],
+    "platforms": [
+      {
+        "x_start": 222,
+        "x_end": 274,
+        "y": 116,
+        "height": 4,
+        "width": 53
+      },
+      {
+        "x_start": 769,
+        "x_end": 843,
+        "y": 298,
+        "height": 3,
+        "width": 75
+      },
+      {
+        "x_start": 779,
+        "x_end": 831,
+        "y": 415,
+        "height": 4,
+        "width": 53
+      },
+      {
+        "x_start": 1400,
+        "x_end": 1452,
+        "y": 415,
+        "height": 5,
+        "width": 53
+      }
+    ]
+  },
+  "2": {
+    "id": 2,
+    "name": "Angst",
+    "width": 819,
+    "height": 1028,
+    "map_texture": "res://assets/standard/environment/level02.png",
+    "thumbnail": "res://assets/standard/environment/level02t.png",
+    "spawns": [
+      {
+        "x": 259,
+        "y": 201
+      },
+      {
+        "x": 544,
+        "y": 513
+      }
+    ],
+    "platforms": [
+      {
+        "x_start": 248,
+        "x_end": 270,
+        "y": 209,
+        "height": 9,
+        "width": 23
+      },
+      {
+        "x_start": 369,
+        "x_end": 394,
+        "y": 975,
+        "height": 31,
+        "width": 26
+      },
+      {
+        "x_start": 532,
+        "x_end": 557,
+        "y": 521,
+        "height": 8,
+        "width": 26
+      }
+    ]
+  },
+  "3": {
+    "id": 3,
+    "name": "Blue Dream",
+    "width": 876,
+    "height": 1198,
+    "map_texture": "res://assets/standard/environment/level03.png",
+    "thumbnail": "res://assets/standard/environment/level03t.png",
+    "spawns": [
+      {
+        "x": 129,
+        "y": 143
+      },
+      {
+        "x": 710,
+        "y": 1089
+      }
+    ],
+    "platforms": [
+      {
+        "x_start": 100,
+        "x_end": 159,
+        "y": 151,
+        "height": 5,
+        "width": 60
+      },
+      {
+        "x_start": 676,
+        "x_end": 744,
+        "y": 1097,
+        "height": 5,
+        "width": 69
+      }
+    ]
+  },
+  "4": {
+    "id": 4,
+    "name": "Enemy Mine",
+    "width": 1280,
+    "height": 890,
+    "map_texture": "res://assets/standard/environment/level04.png",
+    "thumbnail": "res://assets/standard/environment/level04t.png",
+    "spawns": [
+      {
+        "x": 138,
+        "y": 117
+      },
+      {
+        "x": 1143,
+        "y": 117
+      }
+    ],
+    "platforms": [
+      {
+        "x_start": 81,
+        "x_end": 195,
+        "y": 125,
+        "height": 8,
+        "width": 115
+      },
+      {
+        "x_start": 1086,
+        "x_end": 1200,
+        "y": 125,
+        "height": 8,
+        "width": 115
+      }
+    ]
+  },
+  "5": {
+    "id": 5,
+    "name": "Dismal Sport",
+    "width": 1230,
+    "height": 731,
+    "map_texture": "res://assets/standard/environment/level05.png",
+    "thumbnail": "res://assets/standard/environment/level05t.png",
+    "spawns": [
+      {
+        "x": 71,
+        "y": 616
+      },
+      {
+        "x": 1159,
+        "y": 616
+      }
+    ],
+    "platforms": [
+      {
+        "x_start": 38,
+        "x_end": 105,
+        "y": 624,
+        "height": 5,
+        "width": 68
+      },
+      {
+        "x_start": 84,
+        "x_end": 154,
+        "y": 154,
+        "height": 5,
+        "width": 71
+      },
+      {
+        "x_start": 1083,
+        "x_end": 1148,
+        "y": 154,
+        "height": 5,
+        "width": 66
+      },
+      {
+        "x_start": 1122,
+        "x_end": 1197,
+        "y": 624,
+        "height": 5,
+        "width": 76
+      }
+    ]
+  },
+  "6": {
+    "id": 6,
+    "name": "New York",
+    "width": 758,
+    "height": 825,
+    "map_texture": "res://assets/standard/environment/level06.png",
+    "thumbnail": "res://assets/standard/environment/level06t.png",
+    "spawns": [
+      {
+        "x": 179,
+        "y": 338
+      },
+      {
+        "x": 579,
+        "y": 305
+      }
+    ],
+    "platforms": [
+      {
+        "x_start": 130,
+        "x_end": 229,
+        "y": 346,
+        "height": 13,
+        "width": 100
+      },
+      {
+        "x_start": 242,
+        "x_end": 345,
+        "y": 696,
+        "height": 8,
+        "width": 104
+      },
+      {
+        "x_start": 346,
+        "x_end": 412,
+        "y": 213,
+        "height": 12,
+        "width": 67
+      },
+      {
+        "x_start": 538,
+        "x_end": 620,
+        "y": 313,
+        "height": 12,
+        "width": 83
+      }
+    ]
+  },
+  "7": {
+    "id": 7,
+    "name": "Bomb Shelter",
+    "width": 1300,
+    "height": 824,
+    "map_texture": "res://assets/standard/environment/level07.png",
+    "thumbnail": "res://assets/standard/environment/level07t.png",
+    "spawns": [
+      {
+        "x": 134,
+        "y": 762
+      },
+      {
+        "x": 1164,
+        "y": 762
+      }
+    ],
+    "platforms": [
+      {
+        "x_start": 98,
+        "x_end": 171,
+        "y": 770,
+        "height": 7,
+        "width": 74
+      },
+      {
+        "x_start": 592,
+        "x_end": 706,
+        "y": 747,
+        "height": 7,
+        "width": 115
+      },
+      {
+        "x_start": 613,
+        "x_end": 685,
+        "y": 659,
+        "height": 8,
+        "width": 73
+      },
+      {
+        "x_start": 1128,
+        "x_end": 1201,
+        "y": 770,
+        "height": 7,
+        "width": 74
+      }
+    ]
+  },
+  "8": {
+    "id": 8,
+    "name": "Free Enterprise",
+    "width": 1056,
+    "height": 800,
+    "map_texture": "res://assets/standard/environment/level08.png",
+    "thumbnail": "res://assets/standard/environment/level08t.png",
+    "spawns": [
+      {
+        "x": 74,
+        "y": 748
+      },
+      {
+        "x": 999,
+        "y": 748
+      }
+    ],
+    "platforms": [
+      {
+        "x_start": 16,
+        "x_end": 263,
+        "y": 756,
+        "height": 28,
+        "width": 248
+      },
+      {
+        "x_start": 265,
+        "x_end": 526,
+        "y": 756,
+        "height": 28,
+        "width": 262
+      },
+      {
+        "x_start": 528,
+        "x_end": 792,
+        "y": 756,
+        "height": 28,
+        "width": 265
+      },
+      {
+        "x_start": 794,
+        "x_end": 1039,
+        "y": 756,
+        "height": 28,
+        "width": 246
+      }
+    ]
+  },
+  "9": {
+    "id": 9,
+    "name": "Fractal Frenzy",
+    "width": 1342,
+    "height": 699,
+    "map_texture": "res://assets/standard/environment/level09.png",
+    "thumbnail": "res://assets/standard/environment/level09t.png",
+    "spawns": [
+      {
+        "x": 417,
+        "y": 486
+      },
+      {
+        "x": 711,
+        "y": 600
+      },
+      {
+        "x": 984,
+        "y": 604
+      }
+    ],
+    "platforms": [
+      {
+        "x_start": 385,
+        "x_end": 448,
+        "y": 494,
+        "height": 5,
+        "width": 64
+      },
+      {
+        "x_start": 679,
+        "x_end": 742,
+        "y": 608,
+        "height": 5,
+        "width": 64
+      },
+      {
+        "x_start": 952,
+        "x_end": 1015,
+        "y": 612,
+        "height": 5,
+        "width": 64
+      }
+    ]
+  }
+}

@@ -35,6 +35,27 @@ The goal of this project is to faithfully preserve and modernize **HEAD-ON** for
 
 ---
 
+## 🌐 Browser build
+
+The project exports for the web with the `Web` preset in `export_presets.cfg`
+(threads enabled, because level 09's custom-seed generation runs in a `Thread`):
+
+```sh
+# export templates for 4.7.2 in ~/Library/Application Support/Godot/export_templates
+godot --headless --path . --export-release Web build/web/index.html
+
+# serve it: Godot's threaded web build needs cross-origin isolation
+python3 -I tools/serve_web.py --port 8060 --root build/web
+# then open http://127.0.0.1:8060
+```
+
+`tools/serve_web.py` sends `Cross-Origin-Opener-Policy` /
+`Cross-Origin-Embedder-Policy`; a plain `python3 -m http.server` does not, and
+the engine stops with a cross-origin isolation error. Use `--export-debug` for
+a build that prints the engine log to the browser console (`F12`).
+
+---
+
 ## 📜 Credits & Disclaimer
 
 * Original design, code, graphics, and concept © 1999–2003 **Headstrong Software** (Bjørn Bæverfjord & Øyvind Mørk).

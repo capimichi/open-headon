@@ -7,7 +7,10 @@ script = ExtResource("1_main")
 
 [node name="WorldContainer" type="Node2D" parent="."]
 
-[node name="UiContainer" type="Control" parent="."]
+[node name="UiLayer" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="UiContainer" type="Control" parent="UiLayer"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

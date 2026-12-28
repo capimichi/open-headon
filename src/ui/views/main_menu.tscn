@@ -1,0 +1,57 @@
+[gd_scene load_steps=3 format=3 uid="uid://d2mainmenu001"]
+
+[ext_resource type="Script" path="res://src/ui/controllers/main_menu_controller.gd" id="1_controller"]
+[ext_resource type="Texture2D" path="res://assets/standard/ui/mainMenu.png" id="2_background"]
+
+[node name="MainMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_controller")
+
+[node name="Background" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2_background")
+expand_mode = 1
+texture_filter = 1
+
+[node name="PlayerValue" type="TextureRect" parent="."]
+layout_mode = 1
+offset_left = 225.0
+offset_top = 141.0
+offset_right = 416.0
+offset_bottom = 161.0
+texture_filter = 1
+
+[node name="ModeValue" type="TextureRect" parent="."]
+layout_mode = 1
+offset_left = 226.0
+offset_top = 176.0
+offset_right = 417.0
+offset_bottom = 197.0
+texture_filter = 1
+
+[node name="CursorLeft" type="TextureRect" parent="."]
+layout_mode = 1
+offset_left = 215.0
+offset_top = 139.0
+offset_right = 239.0
+offset_bottom = 163.0
+texture_filter = 1
+
+[node name="CursorRight" type="TextureRect" parent="."]
+layout_mode = 1
+offset_left = 401.0
+offset_top = 139.0
+offset_right = 425.0
+offset_bottom = 163.0
+texture_filter = 1
+flip_h = true
