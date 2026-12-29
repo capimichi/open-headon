@@ -54,6 +54,10 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	world_container.process_mode = Node.PROCESS_MODE_PAUSABLE
 	ui_container.process_mode = Node.PROCESS_MODE_ALWAYS
+	var cfg := ConfigService.config
+	if cfg != null:
+		player_count = cfg.player_count
+		match_mode = MatchRulesService.Mode.WAR if cfg.war_mode else MatchRulesService.Mode.GET
 	_setup_event_listeners()
 	change_state(GameState.SPLASH)
 
@@ -79,6 +83,8 @@ func change_state(new_state: GameState) -> void:
 			_show_game_over()
 		GameState.HIGH_SCORES:
 			_show_high_scores()
+		GameState.OPTIONS:
+			_show_options()
 
 func _show_splash() -> void:
 	_cleanup_world()
@@ -114,6 +120,7 @@ func _show_main_menu() -> void:
 		_menu_index = menu.selected_index
 		player_count = menu.player_count
 		match_mode = menu.effective_mode()
+		_sync_menu_choices_to_config()
 		change_state(GameState.LEVEL_SELECT)
 	)
 	menu.high_scores_requested.connect(func():
@@ -125,9 +132,38 @@ func _show_main_menu() -> void:
 	menu.exit_requested.connect(func():
 		get_tree().quit()
 	)
-	# OPTIONS (state 6) is the next Phase 5 item; the signal is already wired
-	# into MainMenuController for it.
+	menu.options_requested.connect(func():
+		# Original state 2 case 2: DAT_0042a0b8 stays 2, state = 6, enter flag.
+		_menu_index = MainMenuController.Item.OPTIONS
+		change_state(GameState.OPTIONS)
+	)
 	ui_container.add_child(menu)
+
+func _sync_menu_choices_to_config() -> void:
+	var cfg := ConfigService.config
+	if cfg == null:
+		return
+	cfg.player_count = player_count
+	cfg.war_mode = match_mode == MatchRulesService.Mode.WAR
+
+## Options screen, original state 6 (FUN_0040f390). Leaving it (RETURN/Esc)
+## saves the config, re-applies the controls and returns to the main menu with
+## the cursor on OPTIONS.
+func _show_options() -> void:
+	_cleanup_world()
+	_cleanup_ui()
+
+	var options_scene = load("res://src/ui/views/options.tscn")
+	if options_scene == null:
+		return
+	var options := options_scene.instantiate() as OptionsScreenController
+	if options == null:
+		return
+	options.back_requested.connect(func():
+		_menu_index = MainMenuController.Item.OPTIONS
+		change_state(GameState.MAIN_MENU)
+	)
+	ui_container.add_child(options)
 
 func _show_level_select() -> void:
 	_cleanup_world()
@@ -178,10 +214,21 @@ func _launch_match(level_id: int, generator: FractalLevelGenerator) -> void:
 		active_arena_node.current_level_id = level_id
 		active_arena_node.player_count = player_count
 		active_arena_node.game_mode = match_mode
-		active_arena_node.layout = "vertical" if player_count > 1 else "single"
+		active_arena_node.layout = _match_layout()
 		active_arena_node.generator_override = generator
 		world_container.add_child(active_arena_node)
 		EventBus.game_started.emit(match_mode)
+
+## Layout of the match: single with one player (or DualHead, not available
+## yet); otherwise the SPLIT option of the Options screen (vertical by
+## default, like the original head-on.cfg byte 0xC8).
+func _match_layout() -> String:
+	var cfg := ConfigService.config
+	if player_count <= 1 or (cfg != null and cfg.dual_head):
+		return "single"
+	if cfg != null and cfg.split == GameConfig.SPLIT_HORIZONTAL:
+		return "horizontal"
+	return "vertical"
 
 ## Runs the procedural generator off the main thread and shows a status screen.
 func _begin_fractal_generation() -> void:
@@ -552,9 +599,15 @@ func _write_bmp(image: Image, path: String) -> Error:
 	return OK
 
 func _input(event: InputEvent) -> void:
-	# Runs even while paused; tracks which physical Shift is held for the
-	# original Left Shift / Right Shift gun mapping.
+	# Runs even while paused; tracks which physical Shift / Ctrl / Alt is held
+	# for the side-bound gun mappings (see ControlsService).
 	KeyboardStateService.handle_event(event)
+
+func _notification(what: int) -> void:
+	# Losing focus must not leave a modifier stuck "down" (Alt+Tab while
+	# holding Shift would otherwise keep the gun firing).
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		KeyboardStateService.reset()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F12:
@@ -569,8 +622,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event is InputEventKey and event.pressed:
 			var key_event := event as InputEventKey
 			if key_event.keycode == KEY_Y or key_event.keycode == KEY_SHIFT \
-					or event.is_action_pressed("p1_gun") \
-					or event.is_action_pressed("p2_gun"):
+					or ControlsService.event_matches_action(event, "p1_gun") \
+					or ControlsService.event_matches_action(event, "p2_gun"):
 				_resume_game()
 				change_state(GameState.LEVEL_SELECT)
 				return

@@ -22,7 +22,7 @@
 - `PrngService` implements the original PRNG formula but is currently unused.
 
 ### Missing (high level)
-- Options/remapping, high-score persistence, config persistence.
+- High-score screen fidelity (persistence is done), high-score name entry screen.
 - Level 09 “Fractal Frenzy” procedural generator (seed UI, PRNG, 145 growth iterations).
 - Weapons are faithful (Phase 3.1); thrust exhaust, underwater bubbles, shrapnel and
   splash pixels use the original pools (Phase 3.2). Remaining: residual trails and
@@ -55,13 +55,13 @@
    Covered by `tools/test_weapons.tscn`.
 8. ~~**Projectile gravity** uses 57.6 px/s²; original is `2*0.008*dt*3600 = 69.12 px/s²`.~~
    **Fixed in Phase 3.1.** Gravity is 69.12 px/s²; there is no ricochet (removed).
-9. **`OPTIONS` has no screen yet** (Phase 5); `GAME_OVER` and `HIGH_SCORES` are implemented
-   in Phase 2.
-10. **Keyboard input now follows the decoded config:** P1 gun = Left Shift (plus the
-    factory-default Left Ctrl), P2 gun = Right Shift (plus keypad 0), P2 special = Down
-    (plus keypad 5). Godot's InputMap ignores `InputEventKey.location`, so
-    `KeyboardStateService` tracks the two Shift keys; regression in `test_controls`.
-    Remapping and gamepad support remain Phase 5.
+9. ~~**`OPTIONS` has no screen yet**~~ **Fixed in Phase 5**: `OptionsScreenController` +
+   `options.tscn`. `GAME_OVER` and `HIGH_SCORES` are the Phase 2 Label screens.
+10. **Input is remappable (Phase 5):** bindings live in `user://head-on.json` and are
+    applied by `ControlsService` at startup and on Options exit; P1 gun defaults to Left
+    Shift + Left Ctrl, P2 gun to Right Shift + Num 0, P2 special to Down Arrow + Num 5.
+    Godot's InputMap cannot tell Shift/Ctrl/Alt sides apart, so `KeyboardStateService`
+    tracks them (reset on focus loss). Gamepad capture is not implemented (model only).
 11. **Repo hygiene:** `.gitignore` ignores `*.import` (0 tracked); one `.uid` untracked;
     `Levelm05.png` breaks case-sensitive platforms; unused `test_arena.tscn`,
     `level_solid*.png`, `level_collision_data.json`, `combat/assets/sprites.png`,
@@ -615,17 +615,34 @@ The damage numbers of NOTE point 2 were already verified correct
       `MainMenuController` reproduces state 2 (`0x40fd90`): the PLAYER/MODE value
       strips from `mainMenu2` at their original rects, the six-item cursor with the
       mirrored arrow marker (sprite frame 16) and its 127→88 grey fade, the 30-unit
-      input lockout and Escape to quit. START, HIGHSCORE and EXIT are wired; EXIT
-      closes the game. OPTIONS emits `options_requested` and waits for the next item.
-      `tools/extract_menu_sheet.gd` rebuilds `mainMenu2.png` from the original BEAR3
-      files (and verifies `mainMenu.png`); `tools/test_main_menu.tscn` is the
-      regression. Documented in `docs/decompiled/main-menu.md`.
-- [ ] Options screen `optionsMenu.png`: P1/P2 remapping, MUSIC, SPLIT, DUALHEAD, RETURN.
+      input lockout and Escape to quit. START, HIGHSCORE, OPTIONS and EXIT are wired; EXIT
+      closes the game. `tools/extract_menu_sheet.gd` rebuilds `mainMenu2.png` from the
+      original BEAR3 files (and verifies `mainMenu.png`); `tools/test_main_menu.tscn` is
+      the regression. Documented in `docs/decompiled/main-menu.md`.
+- [x] Options screen `optionsMenu.png`: P1/P2 remapping, MUSIC, SPLIT, DUALHEAD, RETURN.
+      `OptionsScreenController` (`src/ui/views/options.tscn`) reproduces state 6
+      (`FUN_0040f390`): cursor 6..14 with wrap, P1/P2 column toggle on the key rows,
+      key capture ("Press Key!" with the original background box, side-aware Shift/Ctrl/Alt,
+      wait-for-release), SPLIT vertical/horizontal applied to the 2P match, key names of
+      `FUN_0040cf90` (`Left Ctrl`, `Num 0`, …). MUSIC shows OFF and DUALHEAD NOT FOUND
+      and play the deny sample `gun1Sound1` (music and DualHead do not exist yet).
+      `tools/test_options.tscn` is the regression; documented in `docs/decompiled/options.md`.
 - [ ] High-score screens `highScoreMenu.png`: GET and WAR tables, 20 entries, name entry,
       PRNG obfuscation compatible with `head-on.cfg` (seed `0x9ad85`).
-- [ ] `ConfigService`: read/write the 957-byte format (or a documented JSON superset);
-      persist player count, mode, sound/music, controls, DualHead, high scores, names.
-- [ ] Gamepad support and rebindable actions; default bindings from `config-decoded.json`.
+      Persistence done (JSON via `ConfigService.save_high_scores()`); the original binary
+      codec and its PRNG seeds are not used. Screen and name entry are still the Phase 2
+      Label version.
+- [x] `ConfigService`: documented JSON superset in `user://head-on.json` (not the 957-byte
+      XOR format), modelled by typed `Resource` classes mapped generically by `JsonModel`
+      (`src/core/models/`): `GameConfig`, `PlayerControls`, `ControlBinding`, `KeySpec`,
+      `JoystickBinding`, `HighScores`, `ScoreEntry`. Atomic save with `.bak` fallback, corrupt
+      file moved to `.bak`. `ControlsService` applies the bindings at startup and on
+      Options exit (`KeyboardStateService` tracks the side of Shift/Ctrl/Alt). High scores
+      are persisted on submit; `tools/test_config.tscn`, `tools/test_json_model.gd`,
+      `tools/validate_config.gd` (`--strict`, `--example`); format in `docs/config-format.md`.
+- [x] Rebindable actions: defaults from `config-decoded.json` (+ factory defaults), remap in Options,
+      persisted in `user://head-on.json`.
+- [ ] Gamepad support (fields in the config model, not captured by Options yet).
 - [ ] Music: investigate SGT/DLS playback or ship a rendered OGG; document the limitation.
 - [ ] DualHead / multi-monitor if platform APIs allow; otherwise document as unsupported.
 - **DoD:** settings and high scores survive restart; menus fully navigable.

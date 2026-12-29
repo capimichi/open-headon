@@ -1,0 +1,136 @@
+[gd_scene load_steps=4 format=3 uid="uid://d2options0001"]
+
+[ext_resource type="Script" path="res://src/ui/controllers/options_screen_controller.gd" id="1_controller"]
+[ext_resource type="Texture2D" path="res://assets/standard/ui/optionsMenu.png" id="2_background"]
+[ext_resource type="Script" path="res://src/ui/views/bitmap_text.gd" id="3_bitmap_text"]
+
+[node name="Options" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_controller")
+
+[node name="Background" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2_background")
+expand_mode = 1
+texture_filter = 1
+
+[node name="StampLeft" type="TextureRect" parent="."]
+layout_mode = 1
+offset_left = 253.0
+offset_top = 177.0
+offset_right = 277.0
+offset_bottom = 201.0
+texture_filter = 1
+
+[node name="StampRight" type="TextureRect" parent="."]
+layout_mode = 1
+offset_left = 528.0
+offset_top = 177.0
+offset_right = 552.0
+offset_bottom = 201.0
+texture_filter = 1
+
+[node name="MusicValue" type="TextureRect" parent="."]
+layout_mode = 1
+offset_left = 339.0
+offset_top = 320.0
+offset_right = 470.0
+offset_bottom = 336.0
+texture_filter = 1
+
+[node name="SplitValue" type="TextureRect" parent="."]
+layout_mode = 1
+offset_left = 290.0
+offset_top = 339.0
+offset_right = 422.0
+offset_bottom = 355.0
+texture_filter = 1
+
+[node name="DualheadValue" type="TextureRect" parent="."]
+layout_mode = 1
+offset_left = 326.0
+offset_top = 360.0
+offset_right = 450.0
+offset_bottom = 376.0
+texture_filter = 1
+
+[node name="CursorLeft" type="TextureRect" parent="."]
+layout_mode = 1
+offset_left = 52.0
+offset_top = 197.0
+offset_right = 76.0
+offset_bottom = 221.0
+texture_filter = 1
+
+[node name="CursorRight" type="TextureRect" parent="."]
+layout_mode = 1
+offset_left = 294.0
+offset_top = 197.0
+offset_right = 318.0
+offset_bottom = 221.0
+texture_filter = 1
+flip_h = true
+
+[node name="P1Left" type="Node2D" parent="."]
+position = Vector2(194, 204)
+script = ExtResource("3_bitmap_text")
+
+[node name="P1Right" type="Node2D" parent="."]
+position = Vector2(194, 226)
+script = ExtResource("3_bitmap_text")
+
+[node name="P1Thrust" type="Node2D" parent="."]
+position = Vector2(194, 248)
+script = ExtResource("3_bitmap_text")
+
+[node name="P1Gun" type="Node2D" parent="."]
+position = Vector2(194, 270)
+script = ExtResource("3_bitmap_text")
+
+[node name="P1Special" type="Node2D" parent="."]
+position = Vector2(194, 292)
+script = ExtResource("3_bitmap_text")
+
+[node name="P2Left" type="Node2D" parent="."]
+position = Vector2(469, 204)
+script = ExtResource("3_bitmap_text")
+
+[node name="P2Right" type="Node2D" parent="."]
+position = Vector2(469, 226)
+script = ExtResource("3_bitmap_text")
+
+[node name="P2Thrust" type="Node2D" parent="."]
+position = Vector2(469, 248)
+script = ExtResource("3_bitmap_text")
+
+[node name="P2Gun" type="Node2D" parent="."]
+position = Vector2(469, 270)
+script = ExtResource("3_bitmap_text")
+
+[node name="P2Special" type="Node2D" parent="."]
+position = Vector2(469, 292)
+script = ExtResource("3_bitmap_text")
+
+[node name="CaptureBack" type="ColorRect" parent="."]
+visible = false
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 10.0
+offset_bottom = 10.0
+color = Color(1, 1, 1, 1)
+
+[node name="CaptureText" type="Node2D" parent="."]
+visible = false
+position = Vector2(194, 204)
+script = ExtResource("3_bitmap_text")

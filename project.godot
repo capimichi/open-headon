@@ -22,6 +22,7 @@ config/icon="res://assets/standard/ui/stuck.png"
 
 EventBus="*res://src/core/controllers/event_bus.gd"
 AudioService="*res://src/core/services/audio_service.gd"
+ConfigService="*res://src/core/services/config_service.gd"
 
 [display]
 

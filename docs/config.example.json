@@ -1,0 +1,206 @@
+{
+	"dual_head": false,
+	"high_scores": {
+		"get": [
+			{
+				"name": "5",
+				"score": 1300
+			},
+			{
+				"name": "d",
+				"score": 1200
+			},
+			{
+				"name": "5",
+				"score": 1100
+			},
+			{
+				"name": "aa",
+				"score": 1000
+			},
+			{
+				"name": "8",
+				"score": 900
+			},
+			{
+				"name": "w5585",
+				"score": 900
+			},
+			{
+				"name": "8",
+				"score": 900
+			},
+			{
+				"name": "5",
+				"score": 900
+			},
+			{
+				"name": "5",
+				"score": 900
+			},
+			{
+				"name": "8",
+				"score": 800
+			}
+		],
+		"war": [
+			{
+				"name": "5",
+				"score": 1290
+			},
+			{
+				"name": "5",
+				"score": 1251
+			},
+			{
+				"name": "5",
+				"score": 1227
+			},
+			{
+				"name": "5",
+				"score": 1217
+			},
+			{
+				"name": "aa",
+				"score": 1209
+			},
+			{
+				"name": "5",
+				"score": 1203
+			},
+			{
+				"name": "5",
+				"score": 1201
+			},
+			{
+				"name": "5",
+				"score": 1192
+			},
+			{
+				"name": "w",
+				"score": 1189
+			},
+			{
+				"name": "aa",
+				"score": 1186
+			}
+		]
+	},
+	"music_enabled": false,
+	"player_count": 2,
+	"player_names": [
+		"Player1",
+		"Player2"
+	],
+	"players": [
+		{
+			"gun": {
+				"joystick": null,
+				"keys": [
+					{
+						"keycode": 4194325,
+						"location": 1
+					},
+					{
+						"keycode": 4194326,
+						"location": 1
+					}
+				]
+			},
+			"left": {
+				"joystick": null,
+				"keys": [
+					{
+						"keycode": 65,
+						"location": 0
+					}
+				]
+			},
+			"right": {
+				"joystick": null,
+				"keys": [
+					{
+						"keycode": 68,
+						"location": 0
+					}
+				]
+			},
+			"special": {
+				"joystick": null,
+				"keys": [
+					{
+						"keycode": 83,
+						"location": 0
+					}
+				]
+			},
+			"thrust": {
+				"joystick": null,
+				"keys": [
+					{
+						"keycode": 87,
+						"location": 0
+					}
+				]
+			}
+		},
+		{
+			"gun": {
+				"joystick": null,
+				"keys": [
+					{
+						"keycode": 4194325,
+						"location": 2
+					},
+					{
+						"keycode": 4194438,
+						"location": 0
+					}
+				]
+			},
+			"left": {
+				"joystick": null,
+				"keys": [
+					{
+						"keycode": 4194319,
+						"location": 0
+					}
+				]
+			},
+			"right": {
+				"joystick": null,
+				"keys": [
+					{
+						"keycode": 4194321,
+						"location": 0
+					}
+				]
+			},
+			"special": {
+				"joystick": null,
+				"keys": [
+					{
+						"keycode": 4194322,
+						"location": 0
+					},
+					{
+						"keycode": 4194443,
+						"location": 0
+					}
+				]
+			},
+			"thrust": {
+				"joystick": null,
+				"keys": [
+					{
+						"keycode": 4194320,
+						"location": 0
+					}
+				]
+			}
+		}
+	],
+	"split": "vertical",
+	"version": 1,
+	"war_mode": true
+}

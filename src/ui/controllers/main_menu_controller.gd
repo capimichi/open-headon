@@ -205,15 +205,15 @@ func _atlas(band: Rect2i) -> AtlasTexture:
 	return atlas
 
 func _down_pressed() -> bool:
-	return Input.is_action_pressed("p1_special") or Input.is_action_pressed("p2_special") \
+	return ControlsService.is_action_down("p1_special") or ControlsService.is_action_down("p2_special") \
 			or Input.is_action_pressed("ui_down")
 
 func _up_pressed() -> bool:
-	return Input.is_action_pressed("p1_thrust") or Input.is_action_pressed("p2_thrust") \
+	return ControlsService.is_action_down("p1_thrust") or ControlsService.is_action_down("p2_thrust") \
 			or Input.is_action_pressed("ui_up")
 
 func _fire_pressed() -> bool:
-	return Input.is_action_pressed("p1_gun") or Input.is_action_pressed("p2_gun") \
+	return ControlsService.is_action_down("p1_gun") or ControlsService.is_action_down("p2_gun") \
 			or Input.is_action_pressed("ui_accept")
 
 ## White silhouette of the arrow frame; `modulate` supplies the fade colour.

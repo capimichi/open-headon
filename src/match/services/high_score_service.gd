@@ -1,40 +1,40 @@
 class_name HighScoreService
 extends RefCounted
 
-## In-memory high score tables for the Phase 2 game-over flow.
-##
-## The defaults are the ten GET and ten WAR entries decoded from the original
-## `head-on.cfg` (scores 800..1300 GET, 1186..1290 WAR). Persistence and the
-## original XOR-obfuscated config format belong to Phase 5; this service keeps
-## the session tables alive so the flow can be exercised.
+## High score tables (ten GET and ten WAR entries). The defaults are the rows
+## decoded from the original head-on.cfg and come from HighScores.defaults();
+## the session tables are dictionaries {"score": int, "name": String} as the
+## game-over and high-score screens use them. Persistence goes through
+## ConfigService (user://head-on.json): ConfigService.apply() loads the file
+## into these tables and submit() saves them back.
 
 const TABLE_SIZE: int = 10
 
-static var get_table: Array = [
-	{"score": 1300, "name": "5"},
-	{"score": 1200, "name": "d"},
-	{"score": 1100, "name": "5"},
-	{"score": 1000, "name": "aa"},
-	{"score": 900, "name": "8"},
-	{"score": 900, "name": "w5585"},
-	{"score": 900, "name": "8"},
-	{"score": 900, "name": "5"},
-	{"score": 900, "name": "5"},
-	{"score": 800, "name": "8"}
-]
+static var get_table: Array = _table_dicts(HighScores.defaults().get_table)
 
-static var war_table: Array = [
-	{"score": 1290, "name": "5"},
-	{"score": 1251, "name": "5"},
-	{"score": 1227, "name": "5"},
-	{"score": 1217, "name": "5"},
-	{"score": 1209, "name": "aa"},
-	{"score": 1203, "name": "5"},
-	{"score": 1201, "name": "5"},
-	{"score": 1192, "name": "5"},
-	{"score": 1189, "name": "w"},
-	{"score": 1186, "name": "aa"}
-]
+static var war_table: Array = _table_dicts(HighScores.defaults().war_table)
+
+static func _table_dicts(entries: Array[ScoreEntry]) -> Array:
+	var out: Array = []
+	for e in entries:
+		out.append({"score": e.score, "name": e.name})
+	return out
+
+## Replaces the session tables with the persisted ones (ConfigService.apply).
+static func load_from(high_scores: HighScores) -> void:
+	if high_scores == null:
+		return
+	get_table = _table_dicts(high_scores.get_table)
+	war_table = _table_dicts(high_scores.war_table)
+
+## Snapshot of the session tables as models, for saving.
+static func to_models() -> HighScores:
+	var hs := HighScores.new()
+	for dict in get_table:
+		hs.get_table.append(ScoreEntry.make(int(dict.get("score", 0)), str(dict.get("name", ""))))
+	for dict in war_table:
+		hs.war_table.append(ScoreEntry.make(int(dict.get("score", 0)), str(dict.get("name", ""))))
+	return hs
 
 static func table_for(mode: int) -> Array:
 	return war_table if mode == MatchRulesService.Mode.WAR else get_table
@@ -64,4 +64,16 @@ static func submit(mode: int, score: int, name: String) -> int:
 	while table.size() > TABLE_SIZE:
 		table.pop_back()
 	var rank := table.find(entry) + 1
+	_persist()
 	return rank
+
+## Saves the tables through the ConfigService autoload when it is present
+## (tests run headless, where ConfigService starts with saving disabled).
+static func _persist() -> void:
+	var loop := Engine.get_main_loop()
+	if not (loop is SceneTree):
+		return
+	var tree := loop as SceneTree
+	var service := tree.root.get_node_or_null("ConfigService")
+	if service != null and service.has_method("save_high_scores"):
+		service.save_high_scores()

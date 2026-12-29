@@ -5,6 +5,7 @@ Servono a non ridecompilare tutto ogni volta: qui c'è solo ciò che è stato
 verificato, con gli indirizzi e le costanti usate.
 
 - [Menu principale](decompiled/main-menu.md) — `FUN_0040fd90`, voci e cursore, strisce `mainMenu2`, marcatore e sfumatura.
+- [Options](decompiled/options.md) — `FUN_0040f390` (stato 6): timbri, strisce MUSIC/SPLIT/DUALHEAD, rimappatura dei tasti, `head-on.cfg`.
 - [Scelta livello](decompiled/level-select.md) — `FUN_0040e180`, anteprima a `(224,180)`, cursore 15/16, limiti dell'elenco e riga del seme F11.
 - [Vita dei proiettili](decompiled/bullet-life.md) — nessun timer, "Runaway Bullet" fuori mappa, colpi anche sul proprietario.
 - [Armi principali](decompiled/guns.md) — quantizzatore a troncamento, musi 15/7/12/15 px, Gun 2 che alterna ±70°, ali della Gun 3 e spread della Gun 4.
@@ -18,3 +19,4 @@ verificato, con gli indirizzi e le costanti usate.
 - [Bomba a frammentazione](decompiled/frag-bomb.md) — timer 43 tick, 250 shard e nube di puff.
 - [Special armi](decompiled/specials.md) — homing che insegue la nave più vicina (anche lo sparatore) e raffica di 100 proiettili, onda, boost e piuma che spinge.
 - [Foglio sprite e font bitmap](decompiled/sprites-sheet.md) — tabella glifi `0x420170`, blitter `FUN_0040a540`, stella a 8 frame.
+- [Formato del file di configurazione](config-format.md) — `user://head-on.json`, modelli, regole di merge, validatore (schema non decodificato dal binario).

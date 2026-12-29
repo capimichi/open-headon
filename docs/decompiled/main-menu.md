@@ -111,8 +111,11 @@ Uscendo dalla scelta livello (Esc o voce MAIN MENU) lo stato 3 imposta
 
 Deviazioni consapevoli:
 
-- OPTIONS emette `options_requested` ma la schermata (stato 6) non esiste
-  ancora: quello è il prossimo passo della Fase 5;
+- OPTIONS apre la schermata stato 6 (`OptionsScreenController`,
+  `src/ui/views/options.tscn`): vedi `docs/decompiled/options.md`. Uscendo da
+  lì il menu si riapre con il cursore su OPTIONS (indice 2, come l'originale);
+- i tasti delle azioni arrivano da `ControlsService` (configurabili in
+  Options), non più da un InputMap fisso;
 - oltre ai tasti originali sono accettati Enter/Spazio/frecce, già usati dalle
   altre schermate del port;
 - la gestione del mouse non è implementata (l'originale non la usa nei menu).
