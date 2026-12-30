@@ -557,9 +557,9 @@ The damage numbers of NOTE point 2 were already verified correct
       services, `project.godot` icon) and the generators/tests (`generate_level_metadata`,
       `generate_level09`, `extract_menu_sheet`, `test_metadata`, `test_level09`).
       `level_metadata.json` regenerated: only `map_texture`/`thumbnail` changed.
-- [x] This is the base for the HD novelty (NOTE 4.1/4.2): the HD variants will live under
-      `assets/hd/<scale>/` and be resolved by convention, the standard tree stays the
-      faithful-to-the-binary source of truth. All 19 headless suites pass.
+- [x] The standard tree under `assets/standard/` stays the faithful-to-the-binary
+      source of truth (the HD variants idea was dropped from `NOTE.md`). All 19 headless
+      suites pass.
 
 ## Phase 4 — Levels & procedural
 

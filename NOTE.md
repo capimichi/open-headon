@@ -147,27 +147,7 @@ attivabile, e la build "fedele" deve continuare a passare le suite esistenti.
 Se una novità tocca le regole (es. più di 2 navi), va isolata in un ramo
 "esteso" esplicito e non nel percorso dell'originale.
 
-### 4.1 Upscale delle mappe
-
-Mappe più definite in risoluzione. La simulazione deve continuare a girare sulle
-celle originali (1 pixel = 1 cella, mappe 640×480 e oltre sono già a celle 1:1):
-l'upscale è **solo resa**, con un fattore dichiarato (×2, ×4…) e gli stessi
-codici/limiti (celle `0x80`, acqua `0x01`, piattaforme `0x81`–`0x83`, reattivo)
-letti dalla mappa logica, non dalla texture.
-
-Convenzione cartelle (dal 2026-12-28): gli asset standard fedeli al binario
-stanno in `assets/standard/<modulo>/`; le varianti HD andranno in
-`assets/hd/<fattore>/` (es. `assets/hd/x2/level00.png`), fuori dal set
-standard.
-
-### 4.2 Upscale di navi e dettagli grafici
-
-Sprite della nave più grandi e definiti. La nave reale è una maschera 24×24 con
-64 frame di rotazione: la collisione, la hitbox e le posizioni dei puff devono
-restare quelle originali (in unità origine), mentre il disegno usa un set ad
-alta risoluzione (es. ×2/×4) che mappa frame per frame quello originale.
-
-### 4.3 Multiplayer online fino a 4 giocatori
+### 4.1 Multiplayer online fino a 4 giocatori
 
 Da valutare come "trasporto", non come gioco nuovo: la simulazione autoritativa
 resta quella del single player (stesso step fisso, stesse regole), in rete
@@ -178,9 +158,9 @@ logica GET/WAR da generalizzare da 2 a N.
 
 **Come non "montarci sopra":**
 
-- cartelle assets separate (`assets_hd/`) e un'impostazione che sceglie il set;
+- cartelle assets separate e un'impostazione che sceglie il set;
 - mappe logiche e mappe di collisione uniche, indipendenti dal set grafico;
-- novità sempre dietro una modalità/flag ("HD", "Online") così che la modalità
+- novità sempre dietro una modalità/flag ("Online") così che la modalità
   fedele resti verificabile con le regressioni attuali;
 - documentare in `docs/decompiled/` **solo** ciò che viene dal binario; le
   scelte nuove vanno in un documento a parte (`docs/novita.md`).
