@@ -1,0 +1,1303 @@
+     4d !This program cannot be run in DOS mode.
+     de -CRich{
+    1f0 .text
+    217 `.rdata
+    23f @.data
+    268 .rsrc
+   1099 tSh\"B
+   10b0 t<h4"B
+   10f3 L$LSVW
+   117d -L B
+   1186 T$8UR
+   1193 t.UU
+   1198 D$4UP
+   11ac L$,Q
+   11b7 T$,R
+   14d2 4CQR
+   15eb D$\j
+   1623 D$`j
+   1745 Ht\H
+   184c HtTH
+   1c20 |$XP
+   1fa9 D$Xj
+   212d D$Xj
+   2296 D$Xj
+   2407 D$Xj
+   25a1 D$Xj
+   2b52 4C9,
+   2de1 t$\Q
+   2e9f D$L~s
+   2ecd RPSU
+   2f18 D$LSj
+   31db RSSP
+   3255 D$4_^[]
+   3324 hx#B
+   3333 tthd#B
+   3344 tchT#B
+   3355 tRh@#B
+   3366 tAh,#B
+   3572 Phh$B
+   35a7 PhL$B
+   35dc Ph0$B
+   39c0 D$hRh
+   3a36 hX%B
+   3a3b hD%B
+   3acd L$ RQh,%B
+   3bcb L$<j
+   3bde T$Lj
+   3be5 D$T6
+   3c15 T$$j
+   3c2d L$4j
+   3c40 T$Dj
+   3c71 L$$j
+   3c81 \$,Vj
+   3c88 T$4j
+   3cc5 T$$j
+   3cd8 D$4j
+   3df8 PQVR
+   3e02 _^[Y
+   3e4d SUW3
+   3fe4 L$ H
+   405b D$0+
+   415e tYHt0H
+   417a Qhx%B
+   41a3 Rhp%B
+   41cd D$(;
+   41d2 ~6hh%B
+   4209 6@Ph\%B
+   425e _][^
+   42ad UVW3
+   44bf D$,+
+   45db tYHt0H
+   45f7 Rhx%B
+   4620 Php%B
+   4648 D$$I;
+   464e ~6hh%B
+   4685 6@Ph\%B
+   46d8 _^][
+   46e4 D$(SUW
+   4717 D$8P=E
+   4928 T$,~=
+   4947 D$,J;
+   4b26 ^_][
+   4b84 D$(SUW
+   4bb7 D$8P=E
+   4e04 T$,~B
+   4e23 D$,J;
+   4fc1 ^_][
+   5018 SUVW3
+   51a4 HtXH
+   5510 |$$WS
+   5575 j2PS
+   562b l$(h
+   566a l$0j
+   571a |$(h
+   57d0 Ht(H
+   57ea WWRS
+   5844 jdPS
+   5876 j2QS
+   58bd j2RS
+   5986 L$$@
+   5999 _^][
+   59d9 _^][
+   5a4a _^][
+   5cdb t$$VU
+   5dab u~Pj
+   5e45 j2PQ
+   5ec4 ;T$$t
+   5edc t$$F
+   5efc D$$3
+   5f40 _^][
+   5ffe L$$~w
+   6094 _^][
+   60ae SUVW3
+   63f3 _^][
+   640f SUVW3
+   6521 |E9^
+   6858 _^][
+   686d hX%B
+   6872 h4&B
+   688b h(&B
+   6908 VQVVj
+   691a PVVh
+   6a91 ht'B
+   6b01 Ph`'B
+   6b1e h4'B
+   6c8d [t-h
+   6ca4 Ph`'B
+   6cc1 h|&B
+   6d31 Ph`'B
+   6d73 VWh<(B
+   6e4a j VW
+   6e62 ^t-h
+   6e96 ht'B
+   6f06 Ph`'B
+   6f23 h4'B
+   6fbc hX%B
+   7012 D$t@
+   7043 h`'B
+   705f h\(B
+   709c hX%B
+   70f2 D$t@
+   7123 h`'B
+   713f h\(B
+   71b8 D$ l
+   729f _^][
+   72fc T$$j!
+   7302 D$(l
+   7410 ]_^[
+   7422  SUV
+   74af D$LP
+   74b4 D$LPQ
+   74c1 T$ j
+   74e0 l$,R
+   74e5 T$LR
+   7500 _^][
+   7512  SUV
+   759e D$LP
+   75a3 D$LPQ
+   75b0 T$ j
+   75cf l$,R
+   75d4 T$LR
+   75ed _^][
+   7610 hX%B
+   7635 hh)B
+   7646 PhL)B
+   7659 WWQh
+   7684 Qh,)B
+   76a2 WWRh
+   7946 L$ j
+   7989 L$ A;
+   7ad4 | Uhp*B
+   7b54 L$4RQh@*B
+   7b70 hX%B
+   7b75 h4*B
+   7c45 T$4QRh
+   7d42 _[^]
+   7efb hd+B
+   80e2 QhP+B
+   8106 Rh<+B
+   812f SPQh
+   8175 h +B
+   818b tMhX
+   81e7 t>hX%B
+   844b Ph,,B
+   854f hL,B
+   8729 hd,B
+   890b hD/B
+   8982 SUVW
+   89bc L$ Q
+   89c1 L$(Qj
+   8a00 \$03
+   8a5b \$0|
+   8a89 h$/B
+   8aed hh.B
+   8afc hP.B
+   8b0b h8.B
+   8b1a h .B
+   8b7c h|-B
+   8b86 h`-B
+   8b95 hH-B
+   8ba4 h(-B
+   8bf7 _^][3
+   8c4a L$$V
+   8c5b T$ j
+   8c66 VRPf
+   8ccb h\/B
+   8d59 Pht/B
+   8e1d Pht/B
+   8eed Pht/B
+   8f1a l$ VW3
+   8f8b _^]3
+   9020 D$,h
+   9067 D$4h
+   90b5 _^]3
+   9106 _^]3
+   9175 D$(h
+   91c8 D$0h
+   9216 _^]3
+   9267 _^]3
+   9291 \$ =
+   92ce D$(h
+   930f D$0h
+   9355 _^]3
+   9395 SWjdR
+   9410 D$,h
+   94cc D$(h
+   95a3 T$$|
+   9633 D$(h
+   9727 WjdR
+   98e7 D$$h
+   9aed ----
+   9c49 ^^^^
+   9c67 ----f
+   9d0f ][_3
+   9e87 ^^^^
+   9e9f ----f
+   9f11 ^^^^
+   9f29 ----f
+   a133 ^^^^
+   a14b ----f
+   a1b4 ^^^^
+   a1cc ----f
+   a284 D$0SUV
+   a346 T$(A
+   a402 ;D$0u
+   a426 D$$H
+   a42b D$$u
+   a452 _^][
+   a465 SUV3
+   a517 T$ j
+   a521 D$$QRWUP
+   a530 $_^][
+   a61d t$83
+   a6d3 D$$u
+   a725 D$DA
+   a72d L$,;
+   a76a L$@I
+   a77d l$DE
+   a7a6 _^][
+   a7e8 \$83
+   a7fb \$8@
+   a829 L$ 3
+   a893 |$4+
+   a8a1 \$<~z
+   a8d0 T$H:T$
+   a8e2 T$L3
+   a911 L$,B
+   a919 T$<;
+   a948 \$,C
+   a971 _^][
+   aa60 D$ H
+   aa65 D$ u
+   aae0 \$$u
+   aae5 _^][
+   ab93 T$ A
+   ab9f T$ u
+   abb8 _^][Y
+   abfd `tX=T
+   ac06 3t+=
+   ac64 3t+=W
+   af6c /t'=
+   afb1 Php0B
+   b3ff _^[3
+   b4a6 _^][3
+   b4b8 VHWP
+   b4f0 Hu}j
+   b943 T$ 3
+   b973 D$4B
+   b97d \$ G
+   bc49 UURP
+   c024 D$Dj
+   c071 D$Lj
+   c08a D$Pj
+   c37a L$ 3
+   c3db D$<u
+   c48e _^][
+   c4f9 h \B
+   c7ae _][^
+   c7dd hd\B
+   ca43 h\\B
+   ca4f hT\B
+   cb7e _^][
+   cb8c h8\B
+   cbb4     
+   cca1 h\\B
+   ccb3 hT\B
+   ccdb     
+   cce6 _^][
+   cd31 hx\B
+   cd4f t$ R
+   cee6 _^][
+   cef3 SUVW
+   cf3b D$(<
+   cf83 _^][
+   cfbd hT]B
+   cfcd ChH]B
+   cfde 2h<]B
+   cfef !h4]B
+   d001 Vh,]B
+   d01d Vh ]B
+   d904 h`]B
+   d960 N(Qhx]B
+   d9e0 l$0;
+   da14 L$LQ
+   da5e D$HSh
+   daa5 h(	B
+   db42 D$LD
+   dc90 T$4Rj
+   dca6 D$Dp
+   dd4a _^][
+   dd72 Ph@^B
+   ddc3 Uh0^B
+   de39 h`^B
+   df32 Rh0^B
+   e120 WjPP
+   e18a SUVW
+   e1b3 hX%B
+   e1b8 hD_B
+   e1d8 PQh$_B
+   e244 hp	F
+   e24b =p	F
+   e251 =t	F
+   e273 hp	F
+   e296 hp	F
+   e2b9 hp	F
+   e4e5 -< B
+   e5d3 tqHu(
+   e714 =P B
+   e87a _^][
+   e89c =P B
+   e92e D$,X
+   e9ba _^][
+   e9e8 D$(X
+   ea00 _^][
+   eaba SUVW
+   ebe8 h|_B
+   ec94 -< B
+   edcd hp_B
+   ee2e Ph|_B
+   eea6 h`_B
+   eee8 Ph\_B
+   ef25 h|_B
+   ef98 t#_^]
+   efe2 _^][
+   f0c6 Phh`B
+   f0e5 Rh``B
+   f114 @h8`B
+   f1d2 D{ S
+   f286 h|_B
+   f2b1 h|_B
+   f3d3 hX%B
+   f4ce _^][
+   f4eb UQUUP
+   f504 -p	F
+   f516 5x	F
+   f53e hp	F
+   f57a 5x	F
+   f593 5|	F
+   f5f3 hp	F
+   f653 hp	F
+   fd26 -< B
+   fd47 B_^][Y
+   fdc9 SPQh
+   fdee QSSP
+   ff3d 5x	F
+   ff55 5x	F
+   ff71 hp	F
+   ff8d 5x	F
+   ffd0 hp	F
+  10022 -< B
+  1005c RSSP
+  10153 D{-h
+  101ea hX%B
+  10250 QRhpaB
+  10285 uSPh\aB
+  102ee hPaB
+  10306 jeQj
+  10322 RhLaB
+  1034c Xh@aB
+  10364 jePj
+  1038c h4aB
+  103a4 jeRj
+  103bf PhLaB
+  103e9 Xh(aB
+  10402 jeQj
+  10424 hPaB
+  1043b jePj
+  10457 QhLaB
+  10481 Xh4aB
+  1049a jeRj
+  104b5 PhLaB
+  1054d -< B
+  105d9 SUVW
+  106ba SWVh
+  107be WVSPQh
+  107d1 _^][
+  108bc h<bB
+  10a16 u6SUV
+  10a2e WUVh$bB
+  10a9f _^][
+  10ac8 SUVW
+  10b68 _^][
+  10d0a SVWh
+  10ea4 PhlbB
+  10f59 }-;5
+  10fd2 Sh\bB
+  110d9 T$$R
+  110ec hLbB
+  1111b SUV3
+  11124 t$,t
+  11168 l$$3
+  11174 l$$2
+  112ad D$(3
+  11314 L$,E;
+  113da B@Iu
+  113f2 D$0j
+  1144a |$< }
+  11455 F4UP
+  1147e |$4@}
+  114ab |$8@}
+  114e1 D$0G@;
+  114f6 _^][
+  11520 _^][
+  1154a _^][
+  11617 D$$BG
+  1164e SUVW3
+  116f9 {jF;
+  1178b _^][
+  117a0 QSUVWh
+  117ba hLbB
+  117ca _^][Y
+  1184e \$ AK
+  11854 \$ u
+  11885 _^][Y
+  118a9 SUVWh@
+  118b8 D$ h@
+  118ce D$$h@
+  118e4 D$(h@
+  118fa D$,h@
+  11a05 _^][
+  11a45 HtzH
+  11aed Qh`cB
+  11b1e Qh4cB
+  11c0f u	_^3
+  11c27 Wh8dB
+  11c48 u-Wh$dB
+  11cd9 D$ RPQ
+  11cec D$ j
+  11cfa L$$Q
+  11d55 D$ Q
+  11ea3 hLdB
+  11f09 hddB
+  11fc8 t=Wh
+  11fe6 hxdB
+  12104 hdeB
+  12138 h@eB
+  12224 hXfB
+  12270 h8fB
+  1231b hh	F
+  1244f SUV3
+  1268f Dz#j
+  126b5 _^][
+  126cf SUVW3
+  128f5 Dz"W
+  1291a _^][
+  1293c hpgB
+  12a3b ]t,WhXgB
+  12a56 Vh@gB
+  12aff ~]VW
+  12ce1 ShL)B
+  12cee WhL)B
+  12ddc h@hB
+  12dea SUVW
+  12e00 PQh hB
+  12e66 ShLaB
+  12eae Ph|_B
+  12f08 ShLaB
+  12f4b Rh|_B
+  12fb9 _^][
+  1447a Vt6P
+  145a8 _WPS
+  145dc QSVW
+  14960 QQSV
+  1496b 5|hB
+  1497e YQf%
+  14b62 Yt4^
+  14b7e ^;54
+  14bfa tl<%t2
+  14cb6 tnHtS
+  14d7d HHtiHtGH
+  14e83 HtHHt(
+  14f93 HtOHt)H
+  1506c _^[]
+  150c5 s;IV
+  1514b _^[]
+  1520a Ht"Ht
+  152a5 <'t-
+  152e8 Ht&Ht
+  155d3 QSUVW3
+  15626 <f9-
+  1564a f9-r
+  15684 PUj?
+  156c3 PUj?
+  1579d >:uNFV
+  157c8 >:u#FV
+  1582b _^][Y
+  15831 SVW3
+  15876 Qf9=p
+  158c5 WQPWS
+  158d8 ,f9=
+  1593b WWWj
+  15940 WWSj
+  1594d WWWj
+  15bfc QSVW
+  15c98 t7)E
+  15ce9 SVWu
+  16001 YHYt
+  16072 SUVW
+  16120 _^][
+  16130 W;5 
+  1636f t-Ht!Ht
+  163ea 5t.;
+  16646 XSVW
+  167ea X_[^
+  16a55 HHtpHHtl
+  16d14 t:	U
+  16d27  Yt	f
+  170c6 Yu!j
+  171db ~&WP
+  1721b SVW3
+  17270 F;5`
+  1728b QQSV
+  1735c btHHt.
+  173fe SUV3
+  1746b _^][
+  174f9 eYt,F
+  175f1 SVt'
+  176a4 80t<
+  176f8 VWt*
+  177b6 Sj0W
+  177f3 8-PS
+  1785f _^[]
+  17936 8MZu
+  17a43 t>j,P
+  17a50 Yt0@
+  17e14 uiSj
+  17f2c uY;]
+  17fb5 pD#U
+  18008 j #M
+  18031 j?^;
+  18637 X_^[
+  1863e = lB
+  18644 SUVWu
+  1877c _^][
+  18938 QQSV
+  189f2 6;50
+  18ba9 sN;E
+  18bf3 u%C@
+  18d15 VWss
+  18da6 DSUVWh
+  18f47 _^][
+  19aa9 u49U
+  19ae2 u#9U
+  19b0a u19U
+  19b40 ue9U
+  19f53 t%It
+  19f58 It	Iu
+  19faa _^[]
+  1a30d u	9U
+  1a31f u	9U
+  1a7c5 SUVW
+  1a84b _^][
+  1a857 tzVS
+  1a879 GIt%
+  1a89d t/Ku
+  1a968 t&:a
+  1aa2a <8=u
+  1ab65 _9=l
+  1abc1 ^h  B
+  1abd1 YYh( B
+  1abd8 h$ B
+  1ad3c =diB
+  1adba =diB
+  1af20 @}>j
+  1b120 <"u%
+  1b127 F<"t
+  1b1bd t9UW
+  1b1cb ?=t"U
+  1b21d QQS3
+  1b25d PSSW
+  1b2de 8"uD
+  1b31f 8"uF@
+  1b3b2 8"u,
+  1b4d5 @@f9
+  1b4dc @@f9
+  1b4ed SS@SSPVSS
+  1b50f t#SSUP
+  1b516 t$$VSS
+  1b592 _^][YY
+  1b59f SVWUj
+  1b5b4 ]_^[
+  1b608 t.;t$$t(
+  1b68c VC20XC00U
+  1b69a SVWU
+  1b6d4 tEVU
+  1b6e6 t3x<
+  1b749 ]_^[
+  1b77b =diB
+  1b7ec =diB
+  1baae u?Vj
+  1bafc ^95`
+  1bb40 F;5`
+  1bd8b SVWu
+  1bdb9 ^}%95
+  1be98 SVWj 
+  1bf2b t!CS
+  1bfc1 SVWj 
+  1c1ab 1_^[
+  1c1e5 PPPP
+  1c212 PPPP
+  1c29d @PWV
+  1c2a9 _^[]
+  1c319 SVWf
+  1c81e <Xt	
+  1c933 u,9E
+  1ca12 ^_[3
+  1ca94 ^[_3
+  1d365 D$.%
+  1d582 D$ %
+  1d61d D$.%
+  1d83d D$ %
+  1d8c3 t+Ht$Ht
+  1d8d5 Hunj
+  1d975 Y_^[
+  1d9f3 QSUV
+  1da0c WWWWj
+  1da2b t/WWUPj
+  1da56 _^][Y
+  1db4d 90tr
+  1db53 0B=H
+  1dd2f Wj@Y3
+  1dd9a t7SW
+  1ddb6     
+  1de88 @AA;
+  1df02 VWuBh
+  1e0f9 uFWWj
+  1e11e "WWSh
+  1e186 9} u
+  1e191 E WW
+  1e20a tMWWS
+  1e22b t@9}
+  1e2ce VSh 
+  1e4c0 \SVW
+  1e712 +ttHHtd
+  1e750 	j	XO
+  1ea51 u.h0
+  1ed0a 0SVW
+  1ed1b _u@W
+  1ed24 PWPSS
+  1ed41 PWPSS
+  1edb7 9] u
+  1edc6 t	9]
+  1eed9 tySS
+  1ef25 t-VW
+  1ef6b QQSVW3
+  1ef75 tUj=
+  1ef8a t@9u
+  1efb4 uT9}
+  1efee 89=T
+  1f117 8<=t
+  1f1a9 ^][_
+  1f404 tAVW
+  20570 ffffff
+  20720 333333
+  2076b B333?
+  2086a DEST
+  2087a DEST
+  2088a DEST
+  2089a DEST
+  208aa DEST
+  208ba DEST
+  208ca DEST
+  208da DEST
+  208ea DEST
+  208fa DEST
+  2090a DEST
+  20947 ?H:mm:ss
+  20950 dddd, MMMM dd, yyyy
+  20964 M/d/yy
+  20974 December
+  20980 November
+  2098c October
+  20994 September
+  209a0 August
+  209a8 July
+  209b0 June
+  209b8 April
+  209c0 March
+  209c8 February
+  209d4 January
+  20a0c Saturday
+  20a18 Friday
+  20a20 Thursday
+  20a2c Wednesday
+  20a38 Tuesday
+  20a40 Monday
+  20a48 Sunday
+  20a70 am/pm
+  20ab5  (8PX
+  20abd 700WP
+  20acd `h````
+  20ad5 ppxxxx
+  20b00 (null)
+  20b16 GAIsProcessorFeaturePresent
+  20b34 KERNEL32
+  20b40 e+000
+  20b48 __GLOBAL_HEAP_SELECTED
+  20b60 __MSVCRT_HEAP_SELECT
+  20bcf @_yn
+  20bdc frexp
+  20be4 fmod
+  20bec _hypot
+  20bf4 _cabs
+  20bfc ldexp
+  20c04 modf
+  20c0c fabs
+  20c14 floor
+  20c1c ceil
+  20c30 sqrt
+  20c38 atan2
+  20c40 atan
+  20c48 acos
+  20c50 asin
+  20c58 tanh
+  20c60 cosh
+  20c68 sinh
+  20c70 log10
+  20c84 SunMonTueWedThuFriSat
+  20c9c JanFebMarAprMayJunJulAugSepOctNovDec
+  20cc4 runtime error 
+  20cd8 TLOSS error
+  20ce8 SING error
+  20cf8 DOMAIN error
+  20d08 R6028
+  20d0f - unable to initialize heap
+  20d30 R6027
+  20d37 - not enough space for lowio initialization
+  20d68 R6026
+  20d6f - not enough space for stdio initialization
+  20da0 R6025
+  20da7 - pure virtual function call
+  20dc8 R6024
+  20dcf - not enough space for _onexit/atexit table
+  20e00 R6019
+  20e07 - unable to open console device
+  20e2c R6018
+  20e33 - unexpected heap error
+  20e50 R6017
+  20e57 - unexpected multithread lock error
+  20e80 R6016
+  20e87 - not enough space for thread data
+  20eae abnormal program termination
+  20ed0 R6009
+  20ed7 - not enough space for environment
+  20efc R6008
+  20f03 - not enough space for arguments
+  20f28 R6002
+  20f2f - floating point not loaded
+  20f50 Microsoft Visual C++ Runtime Library
+  20f7c Runtime Error!
+  20f8c Program: 
+  20f9c <program name unknown>
+  20fb4 GetLastActivePopup
+  20fc8 GetActiveWindow
+  20fd8 MessageBoxA
+  20fe4 user32.dll
+  21020 1#QNAN
+  21028 1#INF
+  21030 1#IND
+  21038 1#SNAN
+  21256 QueryPerformanceCounter
+  21270 GetVersionExA
+  21280 GetProcAddress
+  21292 GetModuleHandleA
+  212a6 QueryPerformanceFrequency
+  212c2 Sleep
+  212ca FreeLibrary
+  212d8 LoadLibraryA
+  212e6 KERNEL32.dll
+  212f6 WaitMessage
+  21304 DispatchMessageA
+  21318 TranslateMessage
+  2132c GetMessageA
+  2133a PeekMessageA
+  2134a OpenIcon
+  21356 FindWindowA
+  21364 GetSystemMetrics
+  21378 MessageBoxExA
+  21388 SetWindowPlacement
+  2139e DefWindowProcA
+  213b0 wsprintfA
+  213bc SetCursor
+  213c8 LoadCursorA
+  213d6 PostQuitMessage
+  213e8 ShowCursor
+  213f6 ShowWindow
+  21404 CreateWindowExA
+  21416 RegisterClassExA
+  2142a LoadIconA
+  21436 GetKeyNameTextA
+  21448 PostMessageA
+  21456 USER32.dll
+  21462 GDI32.dll
+  2146e CoCreateInstance
+  21482 CoInitialize
+  21492 CoUninitialize
+  214a2 ole32.dll
+  214ae DirectDrawCreate
+  214c0 DDRAW.dll
+  214cc DirectInputCreateA
+  214e0 DINPUT.dll
+  214ec DSOUND.dll
+  214fa HeapFree
+  21506 HeapAlloc
+  21512 WideCharToMultiByte
+  21528 GetTimeZoneInformation
+  21542 GetSystemTime
+  21552 GetLocalTime
+  21562 HeapReAlloc
+  21570 GetLastError
+  21580 CloseHandle
+  2158e ReadFile
+  2159a GetFileType
+  215a8 CreateFileA
+  215b6 MoveFileA
+  215c2 GetStartupInfoA
+  215d4 GetCommandLineA
+  215e6 GetVersion
+  215f4 ExitProcess
+  21602 GetModuleFileNameA
+  21618 GetEnvironmentVariableA
+  21632 HeapDestroy
+  21640 HeapCreate
+  2164e VirtualFree
+  2165c VirtualAlloc
+  2166c SetFilePointer
+  2167e SetHandleCount
+  21690 GetStdHandle
+  216a0 WriteFile
+  216ac RaiseException
+  216be TerminateProcess
+  216d2 GetCurrentProcess
+  216e6 SetStdHandle
+  216f6 SetEndOfFile
+  21706 UnhandledExceptionFilter
+  21722 FreeEnvironmentStringsA
+  2173c FreeEnvironmentStringsW
+  21756 GetEnvironmentStrings
+  2176e GetEnvironmentStringsW
+  21788 RtlUnwind
+  21794 FlushFileBuffers
+  217a8 GetCPInfo
+  217b4 GetACP
+  217be GetOEMCP
+  217ca MultiByteToWideChar
+  217e0 GetStringTypeA
+  217f2 GetStringTypeW
+  21804 LCMapStringA
+  21814 LCMapStringW
+  21824 CompareStringA
+  21836 CompareStringW
+  21848 SetEnvironmentVariableA
+  220f5 S D!F"G#H$J%K&L'
+  2210e ,Z-X.C/V0B1N2M3
+  22144 G7H8I9J
+  2214c K4L5M6N
+  22154 O1P2Q3R0S
+  221c8 gameData\Gfx\exitLevel.bear
+  221e4 E-Mail: headon@start.no
+  22200 Mirror 2: http://baeverfj.home.online.no/headon
+  22234 Mirror 1: http://home.no.net/headon
+  2225c Homepage: http://headon.gnus.no
+  22280 1999-2003 
+  2228b  HEADSTRONG SOFTWARE
+  222a4 HEAD-ON Version %s RETAIL, %s
+  222c4 1.1a
+  222cc Licence: Full Version
+  222e4 gameData\logFile.txt
+  22300 HEAD-ON
+  22308 EnumDisplayDevicesA
+  2231c GetMonitorInfoA
+  2232c EnumDisplayMonitors
+  22340 MonitorFromPoint
+  22354 MonitorFromRect
+  22364 MonitorFromWindow
+  22378 GetSystemMetrics
+  2238c USER32
+  22394   HEAD-ON is closing because:    
+  223b8 gameData\Gfx\mainMenu2.bear
+  223d4 lpDDSBack2->Restore - %s
+  223f0 lpDDSPrimary2->Restore - %s
+  22410 lpDDSFields[%d]->Restore - %s
+  22430 lpDDSSprites->Restore - %s
+  2244c lpDDSField->Restore - %s
+  22468 lpDDSBack->Restore - %s
+  22484 lpDDSPrimary->Restore - %s
+  224a1 *** RestoreAll ***
+  224b8 lpDDSPrimary->Flip - %s
+  224d4 lpDDSPrimary->Flip2 - %s
+  224f9 *** Screenshot(%d) ***
+  22518 Head-On %02d.bmp
+  2252c WM_SYSCOMMAND %d, %d
+  22545 *** WM_CLOSE ***
+  2255c Player%d
+  22568 GET ME!
+  22570 Gun%d
+  22578 Special%d
+  22584 Skip%d   %f %f %f %f
+  2259c Runaway update Birdie %f %f %d
+  225bc Bad Bird Owner %d
+  225d0 Runaway Bullet %f %f
+  225e8 Runaway Bubble %f %f
+  22600 Runaway Thrust %f %f
+  22618 mainIconSmall
+  22628 mainIcon
+  22635 *** setupWindow ***
+  2264c Could not create DirectDraw Surface for Sprites
+  2267c Could not create DirectDraw Surface for Field
+  226ac SetPalette - 
+  226bc Could not create DirectDraw Palette
+  226e0 CreatePalette - 
+  226f4 Could not create DirectDraw Backbuffer
+  2271c GetAttachedSurface - 
+  22734 Could not create DirectDraw Primary Surface
+  22760 CreateSurface - 
+  22774 Could not setup DirectDraw Display
+  22798 SetDisplayMode - 
+  227ac Could not setup DirectDraw
+  227c8 SetCooperativeLevel - 
+  227e0 Could not find DirectDraw
+  227fc %s%s%s
+  22804 DirectDrawCreate - 
+  2281d *** setupDDraw (%d,%d) ***
+  2283d *** setupDDraw2 (%d,%d) ***
+  2285c Could not create DirectDraw Surface for Fields
+  2288d *** SetupFields ***
+  228a5 *** SetupFields2 ***
+  228bc Could not Lock DirectDraw Surface
+  228e0 Lock %d of %d - %s
+  228f5 *** transferLevelGfx ***
+  22911 *** transferLevelGfx2 ***
+  2292c gameData\gfx\levelm%002d.bear
+  2294c gameData\gfx\level%02d.bear
+  22968 Move on, nothing to see here!
+  22988 Why are you reading this? All the SIMD code is encrypted anyway...
+  229cd *** readLevel ***
+  229e0 Missing file '%s'.
+  229f4 To many colours in file! - '%s' X%d Y%d Z%d T%d C%d P%d O%d
+  22a34 readclut
+  22a40 ReadBEAR3 - '%s' X%d Y%d Z%d T%d C%d P%d O%d
+  22a70 The Level:'%s' is to large to load!
+  22a94 killFields  Release %d of %d - %s
+  22ab8 killFields2  Release %d of %d - %s
+  22adc Out of Memory(levelGfx/levelMap)
+  22b00 QueryPerformanceFrequency=%d
+  22b20 gameData\gfx\sprites.bear
+  22b3c musicEnabled=%d
+  22b50 soundEnabled=%d
+  22b64 Time (HH:MM:SS - DD/MM/YYYY): %s
+  22b88 '%H:%M:%S - %d/%m/%Y'
+  22ba0 gameData\gfx\frames%d.bear
+  22bbc gameData\gfx\frameh%d.bear
+  22bd8 gameData\gfx\framev%d.bear
+  22bf4 Players %d, VerticalSplit %d
+  22c15 *** changeConfig ***
+  22c2c readControls(keyboard) - %s
+  22c4c waitKeyUp - stuck key
+  22c65 *** shutdownDInput ***
+  22c80 CreateDevice - 
+  22c90 DirectInputCreate - 
+  22ca9 *** setupDInput ***
+  22cc0 gameData\snd\ric3.bear
+  22cd8 gameData\snd\ric2.bear
+  22cf0 gameData\snd\ric1.bear
+  22d08 gameData\snd\fuelFilling.bear
+  22d28 gameData\snd\changeWeapon.bear
+  22d48 gameData\snd\tick.bear
+  22d60 gameData\snd\inToWater.bear
+  22d7c gameData\snd\outOfWater.bear
+  22d9c gameData\snd\outOfControl.bear
+  22dbc gameData\snd\shipExp.bear
+  22dd8 gameData\snd\getIt.bear
+  22df0 gameData\snd\S4_1.bear
+  22e08 gameData\snd\S3_2.bear
+  22e20 gameData\snd\S3_1.bear
+  22e38 gameData\snd\S2_4.bear
+  22e50 gameData\snd\S2_3.bear
+  22e68 gameData\snd\S2_2.bear
+  22e80 gameData\snd\S2_1.bear
+  22e98 gameData\snd\S1_2.bear
+  22eb0 gameData\snd\S1_1.bear
+  22ec8 gameData\snd\shipHitPlatform.bear
+  22eec gameData\snd\shipHit2.bear
+  22f08 gameData\snd\shipHit1.bear
+  22f24 gameData\snd\gun1Sound1.bear
+  22f44 DirectSoundCreate - 
+  22f5c CreateSoundBuffer - 
+  22f74 Release - 
+  22f81 *** shutdownDSound ***
+  22f9d *** shutdownDDraw ***
+  22fb5 *** shutdownDDraw2 ***
+  22fd0 Explode ship - to many birds! max%d now%d
+  22ffc %d  
+  23004 %00d  
+  2300c           
+  23018 DDERR_VIDEONOTACTIVE - The video port is not active
+  2304c DD_OK
+  23054 Unknown DS/DD/D3D/App Error
+  23070 Unknown DS/DD/D3D/App Error[%d]
+  23098 DDERR_MOREDATA - There is more data available than the specified buffer size could hold.
+  230f8 DDERR_CANTPAGELOCK - An attempt to page lock a surface failed. Page lock will not work on a display-memory surface or an emulated primary surface.
+  23190 DDERR_CANTPAGEUNLOCK - An attempt to page unlock a surface failed. Page unlock will not work on a display-memory surface or an emulated primary surface.
+  23230 DDERR_NOTPAGELOCKED - An attempt is made to page unlock a surface with no outstanding page locks.
+  23298 DDERR_NONONLOCALVIDMEM - An attempt was made to allocate non-local video memory from a device that does not support non-local video memory.
+  23328 DDERR_WRONGMODE - This surface cannot be restored because it was created in a different mode.
+  23388 DDERR_UNSUPPORTEDMODE - The display is currently in an unsupported mode.
+  233d8 DDERR_OVERLAYNOTVISIBLE - The IDirectDrawSurface2::GetOverlayPosition method is called on a hidden overlay.
+  23448 DDERR_NOTPALETTIZED - The surface being used is not a palette-based surface.
+  23498 DDERR_NOTLOCKED - An attempt is made to unlock a surface that was not locked.
+  234e8 DDERR_NOTFLIPPABLE - An attempt has been made to flip a surface that cannot be flipped.
+  23540 DDERR_NOTAOVERLAYSURFACE - An overlay component is called for a non-overlay surface.
+  23598 DDERR_NOOVERLAYDEST - The IDirectDrawSurface2::GetOverlayPosition method is called on an overlay that the IDirectDrawSurface2::UpdateOverlay method has not been called on to establish a destination.
+  23660 DDERR_NOMIPMAPHW - The operation cannot be carried out because no mipmap texture mapping hardware is present or available.
+  236e0 DDERR_NODDROPSHW - No DirectDraw raster operation (ROP hardware is available.
+  23730 DDERR_NODC - No DC has ever been created for this surface.
+  2376c DDERR_NOBLTHW - No blitter hardware is present.
+  237a0 DDERR_INVALIDSURFACETYPE - The requested operation could not be performed because the surface was of the wrong type.
+  23818 DDERR_INVALIDPOSITION - The position of the overlay on the destination is no longer legal.
+  23878 DDERR_IMPLICITLYCREATED - The surface cannot be restored because it is an implicitly created surface.
+  238e0 DDERR_EXCLUSIVEMODEALREADYSET - An attempt was made to set the cooperative level when it was already set to exclusive.
+  23958 DDERR_DCALREADYCREATED - A device context (DC has already been returned for this surface. Only one DC can be retrieved for each surface.
+  239e8 DDERR_CANTDUPLICATE - Primary and 3D surfaces, or surfaces that are implicitly created, cannot be duplicated.
+  23a58 DDERR_CANTCREATEDC - Windows cannot create any more device contexts (DCs.
+  23aa8 DDERR_BLTFASTCANTCLIP - A DirectDrawClipper object is attached to a source surface that has passed into a call to the IDirectDrawSurface2::BltFast method.
+  23b48 DDERR_XALIGN - The provided rectangle was not horizontally aligned on a required boundary.
+  23ba8 DDERR_WASSTILLDRAWING - The previous blit operation that is transferring information to or from this surface is incomplete.
+  23c28 DDERR_VERTICALBLANKINPROGRESS - A vertical blank is in progress.
+  23c70 DDERR_UNSUPPORTEDMASK - The bitmask in the pixel format requested is not supported by DirectDraw.
+  23cd8 DDERR_UNSUPPORTEDFORMAT - The FourCC format requested is not supported by DirectDraw.
+  23d30 DDERR_TOOBIGWIDTH - The width requested by DirectDraw is too large.
+  23d78 DDERR_TOOBIGSIZE - The size requested by DirectDraw is too large. However, the individual height and width are OK.
+  23df0 DDERR_TOOBIGHEIGHT - The height requested by DirectDraw is too large.
+  23e38 DDERR_SURFACENOTATTACHED - The requested surface is not attached.
+  23e80 DDERR_SURFACELOST - Access to the surface is refused because the surface memory is gone. The DirectDrawSurface object representing this surface should have the IDirectDrawSurface2::Restore method called on it.
+  23f58 DDERR_SURFACEISOBSCURED - Access to the surface is refused because the surface is obscured.
+  23fb8 DDERR_SURFACEBUSY - Access to the surface is refused because the surface is locked by another thread.
+  24020 DDERR_REGIONTOOSMALL - The region passed to the IDirectDrawClipper::GetClipList method is too small.
+  24088 DDERR_PRIMARYSURFACEALREADYEXISTS - This process has already created a primary surface.
+  240e0 DDERR_NOPALETTEHW - There is no hardware support for 16- or 256-color palettes.
+  24130 DDERR_NOPALETTEATTACHED - No palette object is attached to this surface.
+  24180 DDERR_NOHWND - Clipper notification requires a window handle, or no window handle has been previously set as the cooperative level window handle.
+  24214 DDERR_NOEMULATION - Software emulation is not available.
+  24250 DDERR_NODIRECTDRAWHW - Hardware-only DirectDraw object creation is not possible; the driver does not support any hardware.
+  242d0 DDERR_NOCLIPPERATTACHED - No DirectDrawClipper object is attached to the surface object.
+  24330 DDERR_INVALIDDIRECTDRAWGUID - The globally unique identifier (GUID passed to the DirectDrawCreate function is not a valid DirectDraw driver identifier.
+  243c8 DDERR_HWNDSUBCLASSED - DirectDraw is prevented from restoring state because the DirectDraw cooperative level window handle has been subclassed.
+  24458 DDERR_HWNDALREADYSET - The DirectDraw cooperative level window handle has already been set. It cannot be reset while the process has surfaces or palettes created.
+  24500 DDERR_DIRECTDRAWALREADYCREATED - A DirectDraw object representing this driver has already been created for this process.
+  24580 DDERR_CLIPPERISUSINGHWND - An attempt was made to set a clip list for a DirectDrawClipper object that is already monitoring a window handle.
+  24610 DDERR_CANTLOCKSURFACE - Access to this surface is refused because an attempt was made to lock the primary surface without DCI support.
+  24698 DDERR_SURFACEALREADYDEPENDENT - An attempt was made to make a surface a dependency of another surface to which it is already dependent.
+  24720 DDERR_SURFACEALREADYATTACHED - An attempt was made to attach a surface to another surface to which it is already attached.
+  247a0 DDERR_PALETTEBUSY - Access to this palette is refused because the palette is locked by another thread.
+  24808 DDERR_OVERLAYCOLORKEYONLYONEACTIVE - An attempt was made to have more than one color key active on an overlay.
+  24878 DDERR_OVERLAYCANTCLIP - The hardware does not support clipped overlays.
+  248c0 DDERR_OUTOFVIDEOMEMORY - DirectDraw does not have enough display memory to perform the operation.
+  24928 DDERR_OUTOFCAPS - The hardware needed for the requested operation has already been allocated.
+  24988 DDERR_NOZOVERLAYHW - The overlay surfaces cannot be z-layered based on the z-order because the hardware does not support z-ordering of overlays.
+  24a20 DDERR_NOZBUFFERHW - The operation to create a z-buffer in display memory or to perform a blit using a z-buffer cannot be carried out because there is no hardware support for z-buffers.
+  24ae0 DDERR_NOVSYNCHW - The operation cannot be carried out because there is no hardware support for vertical blank synchronized operations.
+  24b68 DDERR_NOTFOUND - The requested item was not found.
+  24ba0 DDERR_NOTEXTUREHW - The operation cannot be carried out because no texture-mapping hardware is present or available.
+  24c18 DDERR_NOT8BITCOLOR - The DirectDrawSurface object is not using an 8-bit color palette and the requested operation requires an 8-bit color palette.
+  24cb0 DDERR_NOT4BITCOLORINDEX - The DirectDrawSurface object is not using a 4-bit color index palette and the requested operation requires a 4-bit color index palette.
+  24d58 DDERR_NOT4BITCOLOR - The DirectDrawSurface object is not using a 4-bit color palette and the requested operation requires a 4-bit color palette.
+  24df0 DDERR_NOSTRETCHHW - The operation cannot be carried out because there is no hardware support for stretching.
+  24e60 DDERR_NOROTATIONHW - The operation cannot be carried out because no rotation hardware is present or available.
+  24ed0 DDERR_NORASTEROPHW - The operation cannot be carried out because no appropriate raster operation hardware is present or available.
+  24f58 DDERR_NOOVERLAYHW - The operation cannot be carried out because no overlay hardware is present or available.
+  24fc8 DDERR_NOMIRRORHW - The operation cannot be carried out because no mirroring hardware is present or available.
+  25038 DDERR_NOGDI - No GDI is present.
+  2505c DDERR_NOFLIPHW - Flipping visible surfaces is not supported.
+  250a0 DDERR_NOEXCLUSIVEMODE - The operation requires the application to have exclusive mode, but the application does not have exclusive mode.
+  25130 DDERR_NODIRECTDRAWSUPPORT - DirectDraw support is not possible with the current display driver.
+  25190 DDERR_NOCOLORKEYHW - The operation cannot be carried out because there is no hardware support for the destination color key.
+  25210 DDERR_NOCOLORKEY - The surface does not currently have a color key.
+  25258 DDERR_COLORKEYNOTSET - No source color key is specified for this operation
+  252a8 DDERR_NOCOOPERATIVELEVELSET - A create function is called without the IDirectDraw2::SetCooperativeLevel method being called.
+  25328 DDERR_NOCOLORCONVHW - The operation cannot be carried out because no color-conversion hardware is present or available.
+  253a0 DDERR_NOCLIPLIST - No clip list is available.
+  253d0 DDERR_NOALPHAHW - No alpha acceleration hardware is present or available, causing the failure of the requested operation.
+  2544c DDERR_NO3D - No 3D hardware or emulation is present.
+  25488 DDERR_LOCKEDSURFACES - One or more surfaces are locked, causing the failure of the requested operation.
+  254f0 DDERR_INVALIDRECT - The provided rectangle was invalid.
+  25528 DDERR_INVALIDPIXELFORMAT - The pixel format was invalid as specified.
+  25570 DDERR_INVALIDOBJECT - DirectDraw received a pointer that was an invalid DirectDraw object.
+  255d0 DDERR_INVALIDMODE - DirectDraw does not support the requested mode.
+  25618 DDERR_INVALIDCLIPLIST - DirectDraw does not support the provided clip list.
+  25668 DDERR_INVALIDCAPS - One or more of the capability bits passed to the callback function are incorrect.
+  256d0 DDERR_INCOMPATIBLEPRIMARY - The primary surface creation request does not match with the existing primary surface.
+  25748 DDERR_HEIGHTALIGN - The height of the provided rectangle is not a multiple of the required alignment.
+  257b0 DDERR_CURRENTLYNOTAVAIL - No support is currently available.
+  257f0 DDERR_EXCEPTION - An exception was encountered while performing the requested operation.
+  25850 DDERR_CANNOTDETACHSURFACE - A surface cannot be detached from another requested surface.
+  258b0 DDERR_INVALIDPARAMS - One or more of the parameters passed to the method are incorrect.
+  25908 DDERR_ALREADYINITIALIZED - The object has already been initialized.
+  25950 DDERR_CANNOTATTACHSURFACE - A surface cannot be attached to another requested surface.
+  259a8 DDERR_OUTOFMEMORY - DirectDraw does not have enough memory to perform the operation.
+  25a00 DDERR_NOTINITIALIZED - An attempt was made to call an interface method of a DirectDraw object created by CoCreateInstance before the object was initialized.
+  25aa0 The operation could not be completed because the device is not plugged in
+  25af0 The device or device instance is not registered with DirectInput
+  25b34 DDERR_UNSUPPORTED - The operation is not supported.
+  25b68 The specified interface is not supported by the object
+  25ba0 DDERR_GENERIC - There is an undefined error condition.
+  25bd8 SetEntries - %s
+  25bec writeConfig - WriteError!
+  25c08 gameData\head-on.cfg
+  25c20 *** writeConfig ***
+  25c38 readConfig - ReadError!
+  25c54 Player2
+  25c5c Player1
+  25c64 *** readConfig ***
+  25c78 readConfig(%d)
+  25c88 *** remapGUID(%d) ***
+  25ca0 (%d)
+  25ca8 Right Alt
+  25cb4 Left Alt
+  25cc0 Right Shift
+  25ccc Left Shift
+  25cd8 Right Ctrl
+  25ce4 Left Ctrl
+  25cf0 Down Arrow
+  25cfc Up Arrow
+  25d08 Right Arrow
+  25d14 Left Arrow
+  25d20 Button %d
+  25d2c Axis %d
+  25d34 Joy Up
+  25d3c Joy Down
+  25d48 Joy Left
+  25d54 Joy Right
+  25d60 *** enumDevices ***
+  25d78 *** enumDevicesCallBack - %s ***
+  25d9c Acquire - 
+  25da8 opened - %s
+  25db8 SetCooperativeLevel - %s
+  25dd4 SetDataFormat - %s
+  25de8 QueryInterface - %s
+  25e00 CreateDevice - %s
+  25e14 *** openAllDevices(%d) ***
+  25e30 closing - %s
+  25e41 *** closeAllDevices(%d) ***
+  25e61 *** closeDevicesNotInUse ***
+  25e80 *** pollDevices - 'DIERR_INPUTLOST' (Disabled it!)
+  25eb4 pollDevices - %s
+  25ec8 Fractal Seed = %u
+  25edc Out of Memory
+  25eec Random Seed='%d'
+  25f04 gameData\gfx\level%02dt.bear
+  25f24 gameData\gfx\levelsMenu.bear
+  25f45 *** ChooseLevels ***
+  25f60             
+  25f70          
+  25f80 newHighscore=%d
+  25f95 *** highScore ***
+  25fa8 splashFPS=%d
+  25fb8 Version: %s
+  25fc4 Please donate a suitable amount, headon@start.no
+  25ff8 Press (Esc) to disable it.
+  26014 controller and/or push the buttons.
+  26038 is sticking. Please try to center the
+  26060 '%s'
+  26068 gameData\gfx\stuck.bear
+  26080 gameData\gfx\splash.bear
+  2609d *** SplashScreen ***
+  260b4 Press Key!   
+  260c4 gameData\gfx\optionsMenu.bear
+  260e5 *** options ***
+  260f8 gameData\gfx\mainMenu.bear
+  26115 *** MainMenu ***
+  26128 2. Player1
+  26134 1. Player2
+  26140 2. Player2
+  26150 1. Player1
+  2615c You got %d points!
+  26170 gameData\gfx\gameOver.bear
+  2618d *** gameOver ***
+  261a0 *** spawnShip Failed Again!
+  261c0 *** spawnShip(%d) levelPosN=%d Pos=%d  x=%d, y=%d
+  261f4 x=%d,y=%d,Platform=%d
+  2620c *** spawnShip Failed!
+  26224 floodmini x%d y%d s%
+  2623c makeminiLevel
+  2624c Out Of Memory
+  2625c manySeeds %d
+  2626c terraForming %d Iterations  %d Seeds
+  26294 *** growLevel ***
+  262a8 No ground to put platform on!
+  262c8 No room for platform!
+  262e0 placePlatforms(%d)
+  262f4 foundPlatform %f, %f
+  2630c Microsoft Win32s %d.%d (Build %d) '%s'
+  26334 Microsoft Windows 98 %d.%d (Build %d) '%s'
+  26360 Microsoft Windows 95 %d.%d (Build %d) '%s'
+  2638c Microsoft Windows NT %d.%d (Build %d) '%s'
+  263b8 Unknown Windows Version! %d.%d (Build %d) '%s'
+  263e9 *** FATAL ERROR! '%s' '%s' ***
+  2640c Failed to upload sound.
+  26424 Missing file: '%s'
+  26438 LoadSoundBear '%s'
+  2644c Could not play segment!
+  26464 *** updateClut ***
+  26478 enumMultipleMonitors - Start Callback
+  264a0 DirectDrawEnumerateExA
+  264b8 enumMultipleMonitors - '%d'
+  264d8 ddraw.dll
+  264e4 enumMultipleMonitors - Callback(%d) '%s' '%s' %d %d
+  2651c Could not add port to performance
+  26540 Couldn't initialize the performance
+  26564 Couldn't create a performance object
+  26590 setupDMusic - Couldn't create a composer object (DirectMusic not properly installed?)
+  265e8 *** setupDMusic ***
+  2661c Couldn't load music segment
+  26658 Couldn't set the search directory for the DirectMusic loader
+  266b4 Couldn't create a loader object
+  266d5 *** shutdownDMusic ***
+  266f0 fadeToWhite
+  26700 fadeToBlack
+  26710 measureFPS - Failure to flip on VerticalBlank!
+  26740 measureFPS - fps2=%d
+  26758 measureFPS - fps1=%d
+  26770 *** measureFPS ***
+  26784 gameData\gfx\levelm%02d.bear
+  267a4 Found %d old Level(s)...
+  267c0 Found some new Levels!
+  267d8 gameData\gfx\levelm99.bear
+  267f4 *** checkForNewLevels() ***
+  26814  ---
+  26820 gameData\gfx\highScoreMenu.bear
+  26840 drawHighScoreMenu
+  26877 ?pow
+  2970a kU'9
+  2975a HMXB
+  297bf ?Zd;
+  29807 ?/L[
+  29816 S;uD
+  29836 z?aUY
+  2984e D?$?
+  29866 U>c{
+  29878 zc%C1
+  298a2 .:3q
+  298cb -64OS
+  298ec NKeb
+  2aac0 tL%L
+  2aaef tt%%t
+  2ab1f L%%L
+  2ab4e LL%Lt
+  2ab7c tL%%%L
+  2abac t%%%LLt
+  2abdc +%%%%
+  2ac0b t%%%%t
+  2ac3b +%%%%L
+  2ac6a t%%%+
+  2ac9a L%%+%o
+  2acca L%%L
+  2acf9 tL%LL
+  2ad29 t%%t
+  2ad58 LFLtt
+  2ae20 #ttt$#"
+  2ae54 R+*#
+  2ae83 At+++#
+  2aeb4 R+*#
+  2aee0 #ttt$#

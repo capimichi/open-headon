@@ -1,0 +1,412 @@
+[
+  {
+    "path": "gameData/Gfx/Levelm05.bear",
+    "type": 2,
+    "channels": 1,
+    "width": 1230,
+    "height": 731,
+    "colors": 133,
+    "consumed": 20391,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/exitLevel.bear",
+    "type": 2,
+    "channels": 1,
+    "width": 284,
+    "height": 48,
+    "colors": 64,
+    "consumed": 2546,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/frameh640.bear",
+    "type": 1,
+    "channels": 1,
+    "width": 640,
+    "height": 480,
+    "colors": 64,
+    "consumed": 11072,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/frames640.bear",
+    "type": 1,
+    "channels": 1,
+    "width": 640,
+    "height": 480,
+    "colors": 64,
+    "consumed": 10118,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/framev640.bear",
+    "type": 1,
+    "channels": 1,
+    "width": 640,
+    "height": 480,
+    "colors": 64,
+    "consumed": 14332,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/gameOver.bear",
+    "type": 1,
+    "channels": 1,
+    "width": 640,
+    "height": 480,
+    "colors": 128,
+    "consumed": 21772,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/highScoreMenu.bear",
+    "type": 1,
+    "channels": 1,
+    "width": 640,
+    "height": 480,
+    "colors": 128,
+    "consumed": 24464,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/level00.bear",
+    "type": 1,
+    "channels": 1,
+    "width": 1480,
+    "height": 677,
+    "colors": 98,
+    "consumed": 321376,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/level00t.bear",
+    "type": 1,
+    "channels": 1,
+    "width": 192,
+    "height": 138,
+    "colors": 128,
+    "consumed": 11371,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/level01.bear",
+    "type": 1,
+    "channels": 1,
+    "width": 1605,
+    "height": 638,
+    "colors": 100,
+    "consumed": 207221,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/level01t.bear",
+    "type": 1,
+    "channels": 1,
+    "width": 192,
+    "height": 127,
+    "colors": 128,
+    "consumed": 11498,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/level02.bear",
+    "type": 1,
+    "channels": 1,
+    "width": 819,
+    "height": 1028,
+    "colors": 32,
+    "consumed": 321095,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/level02t.bear",
+    "type": 1,
+    "channels": 1,
+    "width": 192,
+    "height": 177,
+    "colors": 64,
+    "consumed": 10312,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/level03.bear",
+    "type": 1,
+    "channels": 1,
+    "width": 876,
+    "height": 1198,
+    "colors": 26,
+    "consumed": 190497,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/level03t.bear",
+    "type": 1,
+    "channels": 1,
+    "width": 192,
+    "height": 177,
+    "colors": 32,
+    "consumed": 8044,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/level04.bear",
+    "type": 1,
+    "channels": 1,
+    "width": 1280,
+    "height": 890,
+    "colors": 50,
+    "consumed": 444520,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/level04t.bear",
+    "type": 1,
+    "channels": 1,
+    "width": 192,
+    "height": 159,
+    "colors": 127,
+    "consumed": 11649,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/level05.bear",
+    "type": 1,
+    "channels": 1,
+    "width": 1230,
+    "height": 731,
+    "colors": 64,
+    "consumed": 134807,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/level05t.bear",
+    "type": 1,
+    "channels": 1,
+    "width": 192,
+    "height": 164,
+    "colors": 64,
+    "consumed": 7594,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/level06.bear",
+    "type": 1,
+    "channels": 1,
+    "width": 758,
+    "height": 825,
+    "colors": 5,
+    "consumed": 14142,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/level06t.bear",
+    "type": 1,
+    "channels": 1,
+    "width": 192,
+    "height": 177,
+    "colors": 32,
+    "consumed": 4774,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/level07.bear",
+    "type": 1,
+    "channels": 1,
+    "width": 1300,
+    "height": 824,
+    "colors": 81,
+    "consumed": 98293,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/level07t.bear",
+    "type": 1,
+    "channels": 1,
+    "width": 192,
+    "height": 164,
+    "colors": 64,
+    "consumed": 11964,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/level08.bear",
+    "type": 1,
+    "channels": 1,
+    "width": 1056,
+    "height": 800,
+    "colors": 190,
+    "consumed": 77458,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/level08t.bear",
+    "type": 1,
+    "channels": 1,
+    "width": 192,
+    "height": 175,
+    "colors": 128,
+    "consumed": 7083,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/level09t.bear",
+    "type": 1,
+    "channels": 1,
+    "width": 192,
+    "height": 164,
+    "colors": 32,
+    "consumed": 13180,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/levelm00.bear",
+    "type": 2,
+    "channels": 1,
+    "width": 1480,
+    "height": 677,
+    "colors": 133,
+    "consumed": 18678,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/levelm01.bear",
+    "type": 2,
+    "channels": 1,
+    "width": 1605,
+    "height": 638,
+    "colors": 133,
+    "consumed": 21634,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/levelm02.bear",
+    "type": 2,
+    "channels": 1,
+    "width": 819,
+    "height": 1028,
+    "colors": 133,
+    "consumed": 23826,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/levelm03.bear",
+    "type": 2,
+    "channels": 1,
+    "width": 876,
+    "height": 1198,
+    "colors": 133,
+    "consumed": 19916,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/levelm04.bear",
+    "type": 2,
+    "channels": 1,
+    "width": 1280,
+    "height": 890,
+    "colors": 134,
+    "consumed": 20345,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/levelm06.bear",
+    "type": 2,
+    "channels": 1,
+    "width": 758,
+    "height": 825,
+    "colors": 133,
+    "consumed": 10242,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/levelm07.bear",
+    "type": 2,
+    "channels": 1,
+    "width": 1300,
+    "height": 824,
+    "colors": 133,
+    "consumed": 13886,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/levelm08.bear",
+    "type": 2,
+    "channels": 1,
+    "width": 1056,
+    "height": 800,
+    "colors": 133,
+    "consumed": 10467,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/levelsMenu.bear",
+    "type": 1,
+    "channels": 1,
+    "width": 640,
+    "height": 480,
+    "colors": 128,
+    "consumed": 21761,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/mainMenu.bear",
+    "type": 1,
+    "channels": 1,
+    "width": 640,
+    "height": 480,
+    "colors": 128,
+    "consumed": 23728,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/mainMenu2.bear",
+    "type": 2,
+    "channels": 1,
+    "width": 192,
+    "height": 256,
+    "colors": 128,
+    "consumed": 9512,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/optionsMenu.bear",
+    "type": 1,
+    "channels": 1,
+    "width": 640,
+    "height": 480,
+    "colors": 128,
+    "consumed": 29707,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/splash.bear",
+    "type": 1,
+    "channels": 1,
+    "width": 640,
+    "height": 480,
+    "colors": 154,
+    "consumed": 126005,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/sprites.bear",
+    "type": 2,
+    "channels": 1,
+    "width": 192,
+    "height": 320,
+    "colors": 64,
+    "consumed": 11457,
+    "trailing": 0
+  },
+  {
+    "path": "gameData/Gfx/stuck.bear",
+    "type": 2,
+    "channels": 1,
+    "width": 320,
+    "height": 136,
+    "colors": 154,
+    "consumed": 1230,
+    "trailing": 0
+  }
+]

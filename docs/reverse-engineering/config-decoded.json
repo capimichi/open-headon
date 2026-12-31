@@ -1,0 +1,189 @@
+{
+  "players": [
+    {
+      "thrust": {
+        "code": 17,
+        "key": "W",
+        "guid": "00000000-0000-0000-0000-000000000000"
+      },
+      "gun": {
+        "code": 42,
+        "key": "Left Shift",
+        "guid": "00000000-0000-0000-0000-000000000000"
+      },
+      "special": {
+        "code": 31,
+        "key": "S",
+        "guid": "00000000-0000-0000-0000-000000000000"
+      },
+      "left": {
+        "code": 30,
+        "key": "A",
+        "guid": "00000000-0000-0000-0000-000000000000"
+      },
+      "right": {
+        "code": 32,
+        "key": "D",
+        "guid": "00000000-0000-0000-0000-000000000000"
+      }
+    },
+    {
+      "thrust": {
+        "code": 200,
+        "key": "Up Arrow",
+        "guid": "b54b32e0-38c1-11eb-8002-444553540000"
+      },
+      "gun": {
+        "code": 54,
+        "key": "Right Shift",
+        "guid": "b54b32e0-38c1-11eb-8002-444553540000"
+      },
+      "special": {
+        "code": 208,
+        "key": "Down Arrow",
+        "guid": "b54b32e0-38c1-11eb-8002-444553540000"
+      },
+      "left": {
+        "code": 203,
+        "key": "Left Arrow",
+        "guid": "b54b32e0-38c1-11eb-8002-444553540000"
+      },
+      "right": {
+        "code": 205,
+        "key": "Right Arrow",
+        "guid": "b54b32e0-38c1-11eb-8002-444553540000"
+      }
+    }
+  ],
+  "sound_enabled": true,
+  "player_count": 2,
+  "war_mode": true,
+  "dual_head": false,
+  "music_enabled": true,
+  "high_scores": [
+    {
+      "table": "primary",
+      "rank": 1,
+      "score": 1300,
+      "name": "5"
+    },
+    {
+      "table": "primary",
+      "rank": 2,
+      "score": 1200,
+      "name": "d"
+    },
+    {
+      "table": "primary",
+      "rank": 3,
+      "score": 1100,
+      "name": "5"
+    },
+    {
+      "table": "primary",
+      "rank": 4,
+      "score": 1000,
+      "name": "aa"
+    },
+    {
+      "table": "primary",
+      "rank": 5,
+      "score": 900,
+      "name": "8"
+    },
+    {
+      "table": "primary",
+      "rank": 6,
+      "score": 900,
+      "name": "w5585"
+    },
+    {
+      "table": "primary",
+      "rank": 7,
+      "score": 900,
+      "name": "8"
+    },
+    {
+      "table": "primary",
+      "rank": 8,
+      "score": 900,
+      "name": "5"
+    },
+    {
+      "table": "primary",
+      "rank": 9,
+      "score": 900,
+      "name": "5"
+    },
+    {
+      "table": "primary",
+      "rank": 10,
+      "score": 800,
+      "name": "8"
+    },
+    {
+      "table": "two_player_war",
+      "rank": 1,
+      "score": 1290,
+      "name": "5"
+    },
+    {
+      "table": "two_player_war",
+      "rank": 2,
+      "score": 1251,
+      "name": "5"
+    },
+    {
+      "table": "two_player_war",
+      "rank": 3,
+      "score": 1227,
+      "name": "5"
+    },
+    {
+      "table": "two_player_war",
+      "rank": 4,
+      "score": 1217,
+      "name": "5"
+    },
+    {
+      "table": "two_player_war",
+      "rank": 5,
+      "score": 1209,
+      "name": "aa"
+    },
+    {
+      "table": "two_player_war",
+      "rank": 6,
+      "score": 1203,
+      "name": "5"
+    },
+    {
+      "table": "two_player_war",
+      "rank": 7,
+      "score": 1201,
+      "name": "5"
+    },
+    {
+      "table": "two_player_war",
+      "rank": 8,
+      "score": 1192,
+      "name": "5"
+    },
+    {
+      "table": "two_player_war",
+      "rank": 9,
+      "score": 1189,
+      "name": "w"
+    },
+    {
+      "table": "two_player_war",
+      "rank": 10,
+      "score": 1186,
+      "name": "aa"
+    }
+  ],
+  "player_names": [
+    "d",
+    "5"
+  ]
+}

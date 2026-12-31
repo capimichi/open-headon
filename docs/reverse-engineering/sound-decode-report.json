@@ -1,0 +1,152 @@
+[
+  {
+    "input": "gameData/Snd/S1_1.bear",
+    "output": "analysis/decoded-snd/S1_1.wav",
+    "samples": 22490,
+    "seconds": 1.019954648526077
+  },
+  {
+    "input": "gameData/Snd/S1_2.bear",
+    "output": "analysis/decoded-snd/S1_2.wav",
+    "samples": 23793,
+    "seconds": 1.079047619047619
+  },
+  {
+    "input": "gameData/Snd/S2_1.bear",
+    "output": "analysis/decoded-snd/S2_1.wav",
+    "samples": 10152,
+    "seconds": 0.46040816326530615
+  },
+  {
+    "input": "gameData/Snd/S2_2.bear",
+    "output": "analysis/decoded-snd/S2_2.wav",
+    "samples": 8568,
+    "seconds": 0.38857142857142857
+  },
+  {
+    "input": "gameData/Snd/S2_3.bear",
+    "output": "analysis/decoded-snd/S2_3.wav",
+    "samples": 20168,
+    "seconds": 0.9146485260770975
+  },
+  {
+    "input": "gameData/Snd/S2_4.bear",
+    "output": "analysis/decoded-snd/S2_4.wav",
+    "samples": 33283,
+    "seconds": 1.5094331065759636
+  },
+  {
+    "input": "gameData/Snd/S3_1.bear",
+    "output": "analysis/decoded-snd/S3_1.wav",
+    "samples": 22560,
+    "seconds": 1.0231292517006803
+  },
+  {
+    "input": "gameData/Snd/S3_2.bear",
+    "output": "analysis/decoded-snd/S3_2.wav",
+    "samples": 13355,
+    "seconds": 0.6056689342403628
+  },
+  {
+    "input": "gameData/Snd/S4_1.bear",
+    "output": "analysis/decoded-snd/S4_1.wav",
+    "samples": 24442,
+    "seconds": 1.1084807256235827
+  },
+  {
+    "input": "gameData/Snd/S4_2.bear",
+    "output": "analysis/decoded-snd/S4_2.wav",
+    "samples": 15616,
+    "seconds": 0.7082086167800453
+  },
+  {
+    "input": "gameData/Snd/changeWeapon.bear",
+    "output": "analysis/decoded-snd/changeWeapon.wav",
+    "samples": 2016,
+    "seconds": 0.09142857142857143
+  },
+  {
+    "input": "gameData/Snd/fuelFilling.bear",
+    "output": "analysis/decoded-snd/fuelFilling.wav",
+    "samples": 10018,
+    "seconds": 0.45433106575963716
+  },
+  {
+    "input": "gameData/Snd/getit.bear",
+    "output": "analysis/decoded-snd/getit.wav",
+    "samples": 16055,
+    "seconds": 0.7281179138321996
+  },
+  {
+    "input": "gameData/Snd/gun1Sound1.bear",
+    "output": "analysis/decoded-snd/gun1Sound1.wav",
+    "samples": 3429,
+    "seconds": 0.15551020408163266
+  },
+  {
+    "input": "gameData/Snd/inToWater.bear",
+    "output": "analysis/decoded-snd/inToWater.wav",
+    "samples": 17456,
+    "seconds": 0.7916553287981859
+  },
+  {
+    "input": "gameData/Snd/outOfControl.bear",
+    "output": "analysis/decoded-snd/outOfControl.wav",
+    "samples": 6616,
+    "seconds": 0.3000453514739229
+  },
+  {
+    "input": "gameData/Snd/outOfWater.bear",
+    "output": "analysis/decoded-snd/outOfWater.wav",
+    "samples": 28650,
+    "seconds": 1.2993197278911566
+  },
+  {
+    "input": "gameData/Snd/ric1.bear",
+    "output": "analysis/decoded-snd/ric1.wav",
+    "samples": 8336,
+    "seconds": 0.37804988662131517
+  },
+  {
+    "input": "gameData/Snd/ric2.bear",
+    "output": "analysis/decoded-snd/ric2.wav",
+    "samples": 14018,
+    "seconds": 0.6357369614512471
+  },
+  {
+    "input": "gameData/Snd/ric3.bear",
+    "output": "analysis/decoded-snd/ric3.wav",
+    "samples": 13830,
+    "seconds": 0.6272108843537415
+  },
+  {
+    "input": "gameData/Snd/shipExp.bear",
+    "output": "analysis/decoded-snd/shipExp.wav",
+    "samples": 39173,
+    "seconds": 1.7765532879818595
+  },
+  {
+    "input": "gameData/Snd/shipHit1.bear",
+    "output": "analysis/decoded-snd/shipHit1.wav",
+    "samples": 20168,
+    "seconds": 0.9146485260770975
+  },
+  {
+    "input": "gameData/Snd/shipHit2.bear",
+    "output": "analysis/decoded-snd/shipHit2.wav",
+    "samples": 11217,
+    "seconds": 0.5087074829931972
+  },
+  {
+    "input": "gameData/Snd/shipHitPLatform.bear",
+    "output": "analysis/decoded-snd/shipHitPLatform.wav",
+    "samples": 3410,
+    "seconds": 0.1546485260770975
+  },
+  {
+    "input": "gameData/Snd/tick.bear",
+    "output": "analysis/decoded-snd/tick.wav",
+    "samples": 2016,
+    "seconds": 0.09142857142857143
+  }
+]

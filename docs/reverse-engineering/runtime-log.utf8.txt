@@ -1,0 +1,117 @@
+HEAD-ON Version 1.1a RETAIL, Licence: Full Version
+1999-2003 © HEADSTRONG SOFTWARE
+
+Homepage: http://headon.gnus.no
+Mirror 1: http://home.no.net/headon
+Mirror 2: http://baeverfj.home.online.no/headon
+E-Mail: headon@start.no
+
+enumMultipleMonitors - '2043871232'
+enumMultipleMonitors - Start Callback
+enumMultipleMonitors - Callback(0) 'DirectDraw HAL' 'display' 0 0
+enumMultipleMonitors - Callback(1) 'NVIDIA GeForce GTX 470' '\\.\DISPLAY1' 5699960 1
+Microsoft Windows NT 6.2 (Build 9200) ''
+Time (HH:MM:SS - DD/MM/YYYY): '16:25:12 - 16/11/2026'
+
+
+*** setupWindow ***
+
+*** setupDDraw (640,480) ***
+DirectDrawCreate - DD_OK
+SetCooperativeLevel - DD_OK
+SetDisplayMode - DDERR_UNSUPPORTED - The operation is not supported.
+
+*** FATAL ERROR! 'Could not setup DirectDraw Display' 'DDERR_UNSUPPORTED - The operation is not supported.' ***
+CreateSurface - DD_OK
+GetAttachedSurface - DD_OK
+CreatePalette - DD_OK
+SetPalette - DDERR_INVALIDPIXELFORMAT - The pixel format was invalid as specified.
+CreateSurface - DD_OK
+CreateSurface - DD_OK
+DirectSoundCreate - DD_OK
+SetCooperativeLevel - DD_OK
+CreateSoundBuffer - DD_OK
+CreateSoundBuffer - DD_OK
+LoadSoundBear 'gameData\snd\gun1Sound1.bear'
+CreateSoundBuffer - DD_OK
+LoadSoundBear 'gameData\snd\shipHit1.bear'
+CreateSoundBuffer - DD_OK
+LoadSoundBear 'gameData\snd\shipHit2.bear'
+CreateSoundBuffer - DD_OK
+LoadSoundBear 'gameData\snd\shipHitPlatform.bear'
+CreateSoundBuffer - DD_OK
+LoadSoundBear 'gameData\snd\S1_1.bear'
+CreateSoundBuffer - DD_OK
+LoadSoundBear 'gameData\snd\S1_2.bear'
+CreateSoundBuffer - DD_OK
+LoadSoundBear 'gameData\snd\S2_1.bear'
+CreateSoundBuffer - DD_OK
+LoadSoundBear 'gameData\snd\S2_2.bear'
+CreateSoundBuffer - DD_OK
+LoadSoundBear 'gameData\snd\S2_3.bear'
+CreateSoundBuffer - DD_OK
+LoadSoundBear 'gameData\snd\S2_4.bear'
+CreateSoundBuffer - DD_OK
+LoadSoundBear 'gameData\snd\S3_1.bear'
+CreateSoundBuffer - DD_OK
+LoadSoundBear 'gameData\snd\S3_2.bear'
+CreateSoundBuffer - DD_OK
+LoadSoundBear 'gameData\snd\S4_1.bear'
+CreateSoundBuffer - DD_OK
+LoadSoundBear 'gameData\snd\getIt.bear'
+CreateSoundBuffer - DD_OK
+LoadSoundBear 'gameData\snd\shipExp.bear'
+CreateSoundBuffer - DD_OK
+LoadSoundBear 'gameData\snd\outOfControl.bear'
+CreateSoundBuffer - DD_OK
+LoadSoundBear 'gameData\snd\outOfWater.bear'
+CreateSoundBuffer - DD_OK
+LoadSoundBear 'gameData\snd\inToWater.bear'
+CreateSoundBuffer - DD_OK
+LoadSoundBear 'gameData\snd\tick.bear'
+CreateSoundBuffer - DD_OK
+LoadSoundBear 'gameData\snd\changeWeapon.bear'
+CreateSoundBuffer - DD_OK
+LoadSoundBear 'gameData\snd\fuelFilling.bear'
+CreateSoundBuffer - DD_OK
+LoadSoundBear 'gameData\snd\ric1.bear'
+CreateSoundBuffer - DD_OK
+LoadSoundBear 'gameData\snd\ric2.bear'
+CreateSoundBuffer - DD_OK
+LoadSoundBear 'gameData\snd\ric3.bear'
+CreateSoundBuffer - DD_OK
+*** setupDMusic ***
+*** readConfig ***
+soundEnabled=1
+musicEnabled=1
+ReadBEAR3 - 'gameData\Gfx\mainMenu2.bear' X192 Y256 Z128 T2 C1 P768 O0
+readclut
+
+*** setupDInput ***
+DirectInputCreate - DD_OK
+CreateDevice - DD_OK
+*** openAllDevices(0) ***
+*** remapGUID(0) ***
+ReadBEAR3 - 'gameData\gfx\sprites.bear' X192 Y320 Z64 T2 C1 P192 O192
+readclut
+QueryPerformanceFrequency=10000000
+*** checkForNewLevels() ***
+fadeToBlack
+
+*** shutdownDMusic ***
+
+*** shutdownDSound ***
+Unknown DS/DD/D3D/App Error[1]
+Release - Unknown DS/DD/D3D/App Error
+
+*** shutdownDInput ***
+
+*** closeAllDevices(0) ***
+
+*** shutdownDDraw2 ***
+
+*** shutdownDDraw ***
+Release - DD_OK
+
+*** WM_CLOSE ***
+*** writeConfig ***

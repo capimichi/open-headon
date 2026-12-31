@@ -1,0 +1,145 @@
+java version "21.0.6" 2025-01-21 LTS
+Java(TM) SE Runtime Environment (build 21.0.6+8-LTS-188)
+Java HotSpot(TM) 64-Bit Server VM (build 21.0.6+8-LTS-188, mixed mode)
+INFO  Using log config file: jar:file:/home/raffa/opt/ghidra_12.1.4_PUBLIC/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+INFO  Using log file: /home/raffa/.config/ghidra/ghidra_12.1.4_PUBLIC/application.log (LoggingInitialization)  
+INFO  Loading user preferences: /home/raffa/.config/ghidra/ghidra_12.1.4_PUBLIC/preferences (Preferences)  
+INFO  Loading previous preferences: /home/raffa/.config/ghidra/ghidra_11.1.2_PUBLIC/preferences (Preferences)  
+INFO  Searching for classes... (ClassSearcher)  
+INFO  Class search complete (817 ms) (ClassSearcher)  
+INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+INFO  Trust manager disabled, cacerts have not been set (DefaultTrustManagerFactory)  
+INFO  Starting cache cleanup: /var/tmp/raffa-ghidra/fscache2 (FileCacheMaintenanceDaemon)  
+INFO  Finished cache cleanup, estimated storage used: 0 (FileCacheMaintenanceDaemon)  
+INFO  Headless startup complete (1700 ms) (AnalyzeHeadless)  
+INFO  Class searcher loaded 59 extension points (20 false positives) (ClassSearcher)  
+INFO  HEADLESS Script Paths:
+    /home/raffa/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/BSim/ghidra_scripts
+    /home/raffa/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts
+    /home/raffa/opt/ghidra_12.1.4_PUBLIC/Ghidra/Processors/Atmel/ghidra_scripts
+    /home/raffa/opt/ghidra_12.1.4_PUBLIC/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /home/raffa/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /home/raffa/opt/ghidra_12.1.4_PUBLIC/Ghidra/Processors/JVM/ghidra_scripts
+    /home/raffa/Downloads/Head-On-20261116T145910Z-1-001/Head-On/analysis
+    /home/raffa/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /home/raffa/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/FunctionID/ghidra_scripts
+    /home/raffa/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/PDB/ghidra_scripts
+    /home/raffa/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/BytePatterns/ghidra_scripts
+    /home/raffa/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/SwiftDemangler/ghidra_scripts
+    /home/raffa/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/VersionTracking/ghidra_scripts
+    /home/raffa/opt/ghidra_12.1.4_PUBLIC/Ghidra/Debug/Debugger/ghidra_scripts
+    /home/raffa/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /home/raffa/opt/ghidra_12.1.4_PUBLIC/Ghidra/Processors/DATA/ghidra_scripts
+    /home/raffa/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /home/raffa/opt/ghidra_12.1.4_PUBLIC/Ghidra/Processors/8051/ghidra_scripts
+    /home/raffa/opt/ghidra_12.1.4_PUBLIC/Ghidra/Processors/PIC/ghidra_scripts
+    /home/raffa/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/Decompiler/ghidra_scripts
+    /home/raffa/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/FileFormats/ghidra_scripts
+    /home/raffa/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/PyGhidra/ghidra_scripts
+    /home/raffa/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/Base/ghidra_scripts (HeadlessAnalyzer)  
+INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+INFO  Creating project: /home/raffa/Downloads/Head-On-20261116T145910Z-1-001/Head-On/analysis/ghidra-project/HeadOn (HeadlessAnalyzer)  
+INFO  Creating project: /home/raffa/Downloads/Head-On-20261116T145910Z-1-001/Head-On/analysis/ghidra-project/HeadOn (DefaultProject)  
+INFO  REPORT: Processing input files:  (HeadlessAnalyzer)  
+INFO       project: /home/raffa/Downloads/Head-On-20261116T145910Z-1-001/Head-On/analysis/ghidra-project/HeadOn (HeadlessAnalyzer)  
+INFO  IMPORTING: file:///home/raffa/Downloads/Head-On-20261116T145910Z-1-001/Head-On/Head-On.exe (HeadlessAnalyzer)  
+INFO  Using Loader: Portable Executable (PE) (ProgramLoader)  
+INFO  Using Language/Compiler: x86:LE:32:default:windows (ProgramLoader)  
+INFO  Using Library Search Path: [., /bin, /lib, /lib64, /lib/x86_64-linux-gnu, /lib/aarch64-linux-gnu, /usr/bin, /usr/lib, /usr/X11R6/bin, /usr/X11R6/lib, /usr/java/packages/lib, /usr/lib64] (ProgramLoader)  
+INFO  Additional info:
+Loading file:///home/raffa/Downloads/Head-On-20261116T145910Z-1-001/Head-On/Head-On.exe?MD5=379f77e5766d6ea11017e8985717ec9f...
+------------------------------------------------
+
+Searching 8 paths for library DDRAW.DLL...
+Library not found.
+------------------------------------------------
+
+Searching 8 paths for library DINPUT.DLL...
+Library not found.
+------------------------------------------------
+
+Searching 8 paths for library DSOUND.DLL...
+Library not found.
+------------------------------------------------
+
+Searching 8 paths for library KERNEL32.DLL...
+Library not found.
+------------------------------------------------
+
+Searching 8 paths for library OLE32.DLL...
+Library not found.
+------------------------------------------------
+
+Searching 8 paths for library USER32.DLL...
+Library not found.
+------------------------------------------------
+
+Linking the External Programs of 'Head-On.exe' to imported libraries...
+  [KERNEL32.DLL] -> not found in project
+  [USER32.DLL] -> not found in project
+  [OLE32.DLL] -> not found in project
+  [DDRAW.DLL] -> not found in project
+  [DINPUT.DLL] -> not found in project
+  [DSOUND.DLL] -> not found in project
+------------------------------------------------
+
+ (ProgramLoader)  
+INFO  IMPORTING: Loaded 0 additional files (HeadlessAnalyzer)  
+INFO  ANALYZING all memory and code: file:///home/raffa/Downloads/Head-On-20261116T145910Z-1-001/Head-On/Head-On.exe (HeadlessAnalyzer)  
+WARN  Ignoring leading '_' chars on no-return name '___raise_securityfailure' specified in file: /home/raffa/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/Base/data/PEFunctionsThatDoNotReturn (NoReturnFunctionAnalyzer)  
+WARN  Ignoring leading '_' chars on no-return name '___report_rangecheckfailure' specified in file: /home/raffa/opt/ghidra_12.1.4_PUBLIC/Ghidra/Features/Base/data/PEFunctionsThatDoNotReturn (NoReturnFunctionAnalyzer)  
+INFO  Skipping PDB processing: missing PDB information in program metadata (PdbUniversalAnalyzer)  
+INFO  Packed database cache: /var/tmp/raffa-ghidra/packed-db-cache (PackedDatabaseCache)  
+INFO  Applied data type archive: windows_vs12_32 (ApplyDataArchiveAnalyzer)  
+INFO  Applied data type archive: windows_vs12_32 (ApplyDataArchiveAnalyzer)  
+INFO  -----------------------------------------------------
+    ASCII Strings                              0.277 secs
+    Apply Data Archives                        0.684 secs
+    Call Convention ID                         0.004 secs
+    Call-Fixup Installer                       0.014 secs
+    Create Address Tables                      0.026 secs
+    Create Address Tables - One Time           0.054 secs
+    Create Function                            0.186 secs
+    Data Reference                             0.053 secs
+    Decompiler Parameter ID                    7.007 secs
+    Decompiler Switch Analysis                 6.405 secs
+    Demangler Microsoft                        0.004 secs
+    Disassemble                                0.024 secs
+    Disassemble Entry Points                   0.584 secs
+    Embedded Media                             0.007 secs
+    External Entry References                  0.000 secs
+    Function ID                                0.275 secs
+    Function Start Pre Search                  0.008 secs
+    Function Start Search                      0.030 secs
+    Function Start Search After Code           0.008 secs
+    Function Start Search After Data           0.007 secs
+    Function Start Search delayed - One Time   0.001 secs
+    Non-Returning Functions - Discovered       0.059 secs
+    Non-Returning Functions - Known            0.006 secs
+    PDB Universal                              0.001 secs
+    Reference                                  0.120 secs
+    Scalar Operand References                  0.167 secs
+    Shared Return Calls                        0.106 secs
+    Stack                                      1.075 secs
+    Subroutine References                      0.061 secs
+    Subroutine References - One Time           0.004 secs
+    Windows x86 PE Exception Handling          0.007 secs
+    Windows x86 PE RTTI Analyzer               0.051 secs
+    Windows x86 Thread Environment Block (TEB) Analyzer     0.021 secs
+    WindowsResourceReference                   3.020 secs
+    X86 Function Callee Purge                  0.042 secs
+    x86 Constant Reference Analyzer            1.096 secs
+-----------------------------------------------------
+     Total Time   21 secs
+-----------------------------------------------------
+ (AutoAnalysisManager)  
+INFO  REPORT: Analysis succeeded for file: file:///home/raffa/Downloads/Head-On-20261116T145910Z-1-001/Head-On/Head-On.exe (HeadlessAnalyzer)  
+INFO  REPORT: Execute script: ExportDecompilations.java '/home/raffa/Downloads/Head-On-20261116T145910Z-1-001/Head-On/analysis/all-decompiled.c'  (HeadlessAnalyzer)  
+INFO  SCRIPT: /home/raffa/Downloads/Head-On-20261116T145910Z-1-001/Head-On/analysis/ExportDecompilations.java (HeadlessAnalyzer)  
+INFO  ANALYZING changes made by post scripts: file:///home/raffa/Downloads/Head-On-20261116T145910Z-1-001/Head-On/Head-On.exe (HeadlessAnalyzer)  
+INFO  REPORT: Post-analysis succeeded for file: file:///home/raffa/Downloads/Head-On-20261116T145910Z-1-001/Head-On/Head-On.exe (HeadlessAnalyzer)  
+INFO  /Head-On.exe: file created (raffa) (LocalFileSystem)  
+INFO  REPORT: Save succeeded for: /Head-On.exe (HeadOn:/Head-On.exe) (HeadlessAnalyzer)  
+INFO  REPORT: Import succeeded (HeadlessAnalyzer)  

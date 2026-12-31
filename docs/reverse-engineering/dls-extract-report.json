@@ -1,0 +1,65 @@
+[
+  {
+    "index": 0,
+    "name": "wave_0",
+    "file": "analysis/decoded-snd/dls/0_wave_0.wav",
+    "channels": 1,
+    "sample_rate": 8287,
+    "bits": 8,
+    "samples": 8190
+  },
+  {
+    "index": 1,
+    "name": "wave_1",
+    "file": "analysis/decoded-snd/dls/1_wave_1.wav",
+    "channels": 1,
+    "sample_rate": 8287,
+    "bits": 8,
+    "samples": 1918
+  },
+  {
+    "index": 2,
+    "name": "wave_2",
+    "file": "analysis/decoded-snd/dls/2_wave_2.wav",
+    "channels": 1,
+    "sample_rate": 8287,
+    "bits": 8,
+    "samples": 2302
+  },
+  {
+    "index": 3,
+    "name": "wave_3",
+    "file": "analysis/decoded-snd/dls/3_wave_3.wav",
+    "channels": 1,
+    "sample_rate": 8287,
+    "bits": 8,
+    "samples": 4094
+  },
+  {
+    "index": 4,
+    "name": "wave_4",
+    "file": "analysis/decoded-snd/dls/4_wave_4.wav",
+    "channels": 1,
+    "sample_rate": 8287,
+    "bits": 8,
+    "samples": 590
+  },
+  {
+    "index": 5,
+    "name": "wave_5",
+    "file": "analysis/decoded-snd/dls/5_wave_5.wav",
+    "channels": 1,
+    "sample_rate": 8287,
+    "bits": 8,
+    "samples": 766
+  },
+  {
+    "index": 6,
+    "name": "wave_6",
+    "file": "analysis/decoded-snd/dls/6_wave_6.wav",
+    "channels": 1,
+    "sample_rate": 8287,
+    "bits": 8,
+    "samples": 3838
+  }
+]
