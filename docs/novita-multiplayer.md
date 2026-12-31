@@ -177,37 +177,61 @@ primo snapshot che lo vede) mai riusato in partita.
 ### 5.2 `EVENT` (una busta per frame fisico quando c'è qualcosa)
 
 Una busta è una sequenza di record: ogni record inizia con 1 byte `kind`.
+I kind sono stati rinumerati (le vecchie richieste di particelle
+`SHRAPNEL`/`FRAG_BURST`/`HIT_PUFFS`/`DUST_PUFFS`/`SPLASH`/`BOOST`/`SHAPES` non
+esistono più): host e guest devono usare la stessa build, non c'è una
+costante di versione protocollo.
 
 | kind | nome | payload |
 |---|---|---|
 | 1 | `EV_SFX` | stringa UTF-8 (`put_utf8_string`: u32 lunghezza + byte), pos.x, pos.y |
 | 2 | `EV_EXPLOSION` | pos.x, pos.y, raggio |
-| 3 | `EV_SHRAPNEL` | pos.x, pos.y, count u16, base.x, base.y |
-| 4 | `EV_FRAG_BURST` | pos.x, pos.y, base.x, base.y |
-| 5 | `EV_HIT_PUFFS` | pos.x, pos.y, count u16, owner u8 |
-| 6 | `EV_DUST_PUFFS` | pos.x, pos.y, count u16 |
-| 7 | `EV_SPLASH` | pos.x, pos.y, count u16 |
-| 8 | `EV_BOOST` | pos.x, pos.y, ship_vel.x, ship_vel.y, angolo float, owner u8 |
-| 9 | `EV_SHAPES` | count u16, poi `count` × **19 byte**: pos.x, pos.y, vel.x, vel.y, counter u8, type u8, owner u8 |
-| 10 | `EV_SHIP_DESTROYED` | player u8, killer u8 |
-| 11 | `EV_SHIP_SPAWNED` | player u8, pos.x, pos.y |
-| 12 | `EV_PROJECTILE` | id u32, kind u8, owner u8, pos.x, pos.y, vel.x, vel.y, age float |
+| 3 | `EV_PARTICLES` | count u16, poi `count` record `EV_PARTICLES` (v. sotto) |
+| 4 | `EV_SHIP_DESTROYED` | player u8, killer u8 |
+| 5 | `EV_SHIP_SPAWNED` | player u8, pos.x, pos.y |
+| 6 | `EV_PROJECTILE` | id u32, kind u8, owner u8, pos.x, pos.y, vel.x, vel.y, age float |
+
+`EV_PARTICLES` trasporta i valori **finali** di ogni particella nata sul pool
+dell'host (niente più RNG sul guest). Record: 1 byte `tag` poi i campi; tutti i
+float sono f32 (`Vector2` è a 32 bit, quindi il giro sul filo è bit-esatto):
+
+| tag | tipo | campi dopo il tag | byte dopo il tag | totale |
+|---|---|---|---|---|
+| 0 | `PT_EXHAUST` | pos.x, pos.y, vel.x, vel.y (4 float), `type` u16 (0..511, nube frag), `spent` u8 (0 o 0xff: rimbalzato su piattaforma) | 19 | 20 |
+| 1 | `PT_BIRD` | pos.x, pos.y, vel.x, vel.y (4 float), `counter` u8 (al momento dello spawn 0..255: id shape 0..7, dust/pop `rand(255)`, water trail 0), `type` u8 (0x14 dust, 0x15 shape, 0x12 pop, 0x10 plus), `owner` u8 (0 = neutro/mondo: dust, pop, trail; 1/2 = giocatore) | 19 | 20 |
+| 2 | `PT_BUBBLE` | pos.x, pos.y, vel.x, vel.y (4 float) | 16 | 17 |
+
+I record sono raggruppati in pacchetti da al più `PARTICLE_BATCH = 512`
+record (~10,2 KiB di payload nel caso peggiore, sotto il limite di 64 KiB del
+server): un frame con i pool pieni può superare i 1500 record e viene diviso in
+più pacchetti `EV_PARTICLES`, mandati in ordine prima dello snapshot del frame.
+Il relay è WebSocket su TCP: nessun vincolo di MTU.
 
 Sorgente degli eventi sull'host: i segnali `EventBus` (`play_sfx_requested`,
-`explosion_occurred`, `shrapnel_requested`, `frag_burst_requested`,
-`hit_puffs_requested`, `dust_puffs_requested`, `splash_requested`,
-`boost_requested`, `ship_destroyed`, `ship_spawned`, `projectile_fired`) e il
-log di cattura del `ParticlePool` (`net_capture = true`): le shape nate da
-`_spawn_shape_split` e la polvere finiscono in `EV_SHAPES`/`EV_DUST_PUFFS` con
-`counter`/`type`/`owner` originali. `EV_PROJECTILE` è mandato subito al
-`projectile_fired`, prima dello snapshot: un proiettile di vita breve esiste
-comunque sul guest; lo snapshot resta la riconciliazione.
+`explosion_occurred`, `ship_destroyed`, `ship_spawned`, `projectile_fired`,
+`match_finished`) e il log di cattura del `ParticlePool` (`net_capture = true`):
+ogni spawn nel pool — scarico (`emit_thrust`, incluso quello fuori controllo),
+shrapnel, frag, hit puff, boost, scoppio, polvere, splash, pop, water trail,
+scintillii e split delle shape — passa dai tre punti di append `_push_exhaust`/
+`_push_bird`/`_push_bubble`, che registrano i valori solo se l'append riesce
+(tetto del pool rispettato) e il record finisce in `EV_PARTICLES` al flush del
+frame. Il traffico particelle non è solo "una tantum": lo scarico (1–8 puff ×
+20 B × 60 Hz), gli scintillii delle shape e il water trail sono un flusso
+continuo e piccolo; i burst (frag 250, shrapnel 350, scoppio 100, split) sono
+limitati e spezzati in batch. `MatchNetwork` ha priorità 20 e il pool 10,
+quindi il flush vede anche split e gocce nate nello stesso frame. Se il canale
+non è aperto i record catturati vengono scartati. `EV_PROJECTILE` è mandato
+subito al `projectile_fired`, prima dello snapshot: un proiettile di vita breve
+esiste comunque sul guest; lo snapshot resta la riconciliazione.
 
-Sul guest `_replay_events` svuota la busta: suoni e richieste effetti tornano
-su `EventBus` (le viste della sua arena li eseguono), `EV_SHAPES` riempie il
-pool con `add_bird_replica`, `EV_PROJECTILE` crea/aggiorna la replica. La fine
-partita **non** passa da `EVENT`: solo `MATCH_RESULT` (`main.gd` e HUD non
-doppiano).
+Sul guest `_replay_events` svuota la busta: suoni e flash tornano su `EventBus`
+(`EV_SFX`, `EV_EXPLOSION`), `EV_PARTICLES` viene decodificato tutto in record
+locali e applicato con `add_replica_particles` (decodifica atomica: record
+troncato, tag sconosciuto o count incoerente → l'intera batch viene scartata e
+la decodifica si ferma, nessun append parziale), `EV_PROJECTILE` crea/aggiorna
+la replica. Nessun segnale `EventBus` di particelle viene più emesso sul guest.
+La fine partita **non** passa da `EVENT`: solo `MATCH_RESULT` (`main.gd` e HUD
+non doppiano).
 
 ### 5.3 `INPUT` (guest → host, 60 Hz)
 
@@ -238,17 +262,25 @@ distinti).
   cambia (respawn/morte) o lo scarto di posizione supera 48 px. HUD: la nave
   locale usa lo slot 1 della vista `single` qualunque sia il suo player id.
   La fiamma del propulsore viene dal bit `thrusting` dello snapshot
-  (`_replica_physics` emette solo lo scarico visivo).
+  (`_replica_physics` non emette più lo scarico: i puff arrivano dall'host
+  come exhaust replicati).
 - **Proiettili**: riconciliati per `id` (`_reconcile_projectiles`); ogni
   replica estrapola dalla propria posizione/velocità/età (`pos + vel·t +
   gravità·t²/2` per NORMAL, lineare per gli altri) con **cap 150 ms**, poi si
   ferma fino allo snapshot successivo; nessuna collisione né danno sul guest;
   quando l'id sparisce dallo snapshot la replica viene liberata.
 - **`ParticlePool`**: sul guest `visual_only = true` e `net_capture = false`.
-  `_update_exhaust` salta la spinta alle navi, `_update_birds` salta
-  `apply_damage`, nessuno spawn autonomo (shape, death burst, shrapnel, frag,
-  dust, puffs, splash, boost, suoni nascono tutti dagli `EVENT` dell'host).
-  Le shape ricevute vivono e derivano con lo stesso `_update_birds` visivo.
+  Tutti gli emettitori pubblici e interni sono no-op (nessuno spawn dal RNG
+  locale), `_update_exhaust` salta la spinta alle navi e le gocce d'acqua,
+  `_update_bubbles`/`_update_birds` saltano pop e polvere, `_update_birds`
+  salta `apply_damage`, split e suoni. Le particelle entrano solo da
+  `add_replica_particles` (record di `EV_PARTICLES`) con gli stessi tetti
+  dell'host: shape fino a `DEATH_BURST_CAP` (1700), altri bird fino a
+  `MAX_BIRDS` (1500), exhaust/bolle fino a `MAX_PARTICLES` (1500); a pool
+  pieno il nuovo record viene scartato, come fa l'host. Le shape ricevute
+  vivono e derivano con lo stesso `_update_birds` visivo; scintillii (exhaust
+  type 0xff) e pop delle bolle ora esistono anche sul guest perché sono
+  replicati.
 - **Audio/effetti**: suoni dagli `EVENT`; hit flash dallo snapshot; HUD dagli
   snapshot.
 
@@ -301,6 +333,22 @@ torna a `ONLINE_MENU` senza voci in classifica.
   non sono ancora stati provati nel browser; per il Web serve `wss://`.
 - Niente predizione: il guest vede la propria nave con ~33 ms di ritardo
   (interpolazione) più la latenza del relay.
+- Particelle: i valori allo spawn sono esatti (posizione, velocità, tipo,
+  contatore, owner, spent), ma la casualità **per-frame** durante
+  l'aggiornamento resta locale a ciascuna macchina: jitter ±1 px di bolle e
+  pop in `_update_bubbles`/`_update_birds` e il riattivarsi dello scarico
+  (`rand(255) < 5` in `_update_exhaust`). Conseguenze: le posizioni di
+  bolle/pop possono differire di pochi px; uno scarico che si riattiva solo
+  sull'host e tocca l'acqua genera gocce (`bubble`) che il guest riceve senza
+  la particella di scarico corrispondente in quel punto, e viceversa un puff
+  riattivato solo sul guest può restare visibile più a lungo senza omologo
+  sull'host; il conteggio dei pool può quindi differire di poche unità. Una
+  shape sul guest può sparire ~1 frame prima o dopo l'arrivo dei record di
+  contatto dell'host (nessuna duplicazione stabile: i figli dello split
+  nascono solo dai record host). I burst grandi (fino a ~1500 record, ~30 KB)
+  e il flusso continuo dello scarico sono trascurabili rispetto agli snapshot
+  (60 Hz); su TCP il head-of-line di un burst può ritardare di poco lo
+  snapshot successivo.
 - Font completo: 15 glifi ASCII mancanti (v. §10); oggi le schermate online
   usano solo i glifi presenti.
 - La prova live è stata fatta con due processi headless (`tools/live_online_peer.tscn`,
@@ -335,9 +383,15 @@ cd server && go test -race ./...
 ```
 
 `test_net_match` copre: round-trip snapshot, interpolazione e snap, cap
-estrapolazione, decodifica EVENT, congelamento host prima del `READY` e
+estrapolazione, decodifica EVENT (incluso `EV_PARTICLES`: valori esatti,
+exhaust type > 255 e spent 0xff, count 0, tag sconosciuto, record troncato,
+count incoerente, nessun segnale particelle su EventBus), guardrail offline
+(`net_capture = false` non cattura nulla), pool `visual_only` (emettitori
+no-op, `add_replica_particles` e tetti), congelamento host prima del `READY` e
 timeout, replica e HUD, input guest → `RemoteInputSource` (incluso il tap gun
-di un tick), proiettili per id, pool `visual_only`, shape/suoni/nave
+di un tick), proiettili per id, replica particelle host → guest confrontata
+campo per campo (polvere, scarico, splash, scoppio, nube frag, spent 0xff),
+chunking di 600 record in due pacchetti 512 + 88, shape/suoni/nave
 distrutta/respawn, fine partita con `MATCH_RESULT`, disconnessione in partita,
 Esc che lascia la stanza.
 

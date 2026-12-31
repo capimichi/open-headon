@@ -6,10 +6,11 @@ extends Node
 ## interpolation (shortest arc, respawn/teleport snap), projectile replicas
 ## with the 150 ms extrapolation cap, EVENT replay decoder, host freeze before
 ## READY + READY timeout, guest INPUT reaching the host's RemoteInputSource
-## (including a one-tick gun tap), projectiles reconciled by id, shapes and
-## ship events, visual_only guest pool, MATCH_RESULT, disconnect mid-match,
-## Escape leaves the room, EventBus callbacks disconnected on arena exit.
-## The deterministic replay test lives in _test_replay_events; the
+## (including a one-tick gun tap), projectiles reconciled by id, EV_PARTICLES
+## replication (field-exact values, chunking over PARTICLE_BATCH, offline
+## guardrail), ship events, visual_only guest pool, MATCH_RESULT, disconnect
+## mid-match, Escape leaves the room, EventBus callbacks disconnected on arena
+## exit. The deterministic replay test lives in _test_replay_events; the
 ## `_emitting_replay` guard keeps the host MatchNetwork from capturing the
 ## guest's own EventBus re-emissions in this single-process setup.
 ## Run with `godot --headless --path . res://tools/test_net_match.tscn`.
@@ -23,24 +24,32 @@ var hub: LoopbackHub = null
 
 # Observers on the shared EventBus (in one process both machines see them).
 var _sfx: Array = []
-var _dust: Array = []
-var _splash: Array = []
-var _boost: Array = []
 var _explosions: Array = []
 var _destroyed: Array = []
 var _spawned: Array = []
 var _projectile_fired: Array = []
 var _match_finished: Array = []
+## Any EventBus particle-request emission (the old replay path re-emitted
+## these; EV_PARTICLES must never do it).
+var _particle_requests: Array = []
 
 func _ready() -> void:
 	EventBus.play_sfx_requested.connect(func(sfx_name: String, pos: Vector2):
 		_sfx.append([sfx_name, pos]))
-	EventBus.dust_puffs_requested.connect(func(pos: Vector2, count: int):
-		_dust.append([pos, count]))
-	EventBus.splash_requested.connect(func(pos: Vector2, count: int):
-		_splash.append([pos, count]))
-	EventBus.boost_requested.connect(func(pos: Vector2, vel: Vector2, angle: float, owner: int):
-		_boost.append([pos, vel, angle, owner]))
+	EventBus.shrapnel_requested.connect(func(_p: Vector2, _c: int, _v: Vector2):
+		_particle_requests.append("shrapnel"))
+	EventBus.frag_burst_requested.connect(func(_p: Vector2, _v: Vector2):
+		_particle_requests.append("frag"))
+	EventBus.hit_puffs_requested.connect(func(_p: Vector2, _c: int, _o: int):
+		_particle_requests.append("hit_puffs"))
+	EventBus.dust_puffs_requested.connect(func(_p: Vector2, _c: int):
+		_particle_requests.append("dust"))
+	EventBus.shape_burst_requested.connect(func(_p: Vector2, _v: Vector2, _o: int):
+		_particle_requests.append("shapes"))
+	EventBus.splash_requested.connect(func(_p: Vector2, _c: int):
+		_particle_requests.append("splash"))
+	EventBus.boost_requested.connect(func(_p: Vector2, _v: Vector2, _a: float, _o: int):
+		_particle_requests.append("boost"))
 	EventBus.explosion_occurred.connect(func(pos: Vector2, radius: float):
 		_explosions.append([pos, radius]))
 	EventBus.ship_destroyed.connect(func(victim: int, killer: int):
@@ -341,55 +350,78 @@ func _test_projectile_extrapolation() -> void:
 	proj.queue_free()
 	frag.queue_free()
 
+## Wire layout helpers for the EV_PARTICLES decoder tests: written from the
+## protocol description in docs/novita-multiplayer.md, independent of
+## MatchNetwork._encode_particle.
+func _put_p_exhaust(buf: StreamPeerBuffer, pos: Vector2, vel: Vector2,
+		ptype: int, spent: int) -> void:
+	buf.put_u8(MatchNetwork.PT_EXHAUST)
+	buf.put_float(pos.x)
+	buf.put_float(pos.y)
+	buf.put_float(vel.x)
+	buf.put_float(vel.y)
+	buf.put_u16(ptype)
+	buf.put_u8(spent)
+
+func _put_p_bird(buf: StreamPeerBuffer, pos: Vector2, vel: Vector2,
+		counter: int, bird_type: int, owner_id: int) -> void:
+	buf.put_u8(MatchNetwork.PT_BIRD)
+	buf.put_float(pos.x)
+	buf.put_float(pos.y)
+	buf.put_float(vel.x)
+	buf.put_float(vel.y)
+	buf.put_u8(counter)
+	buf.put_u8(bird_type)
+	buf.put_u8(owner_id)
+
+func _put_p_bubble(buf: StreamPeerBuffer, pos: Vector2, vel: Vector2) -> void:
+	buf.put_u8(MatchNetwork.PT_BUBBLE)
+	buf.put_float(pos.x)
+	buf.put_float(pos.y)
+	buf.put_float(vel.x)
+	buf.put_float(vel.y)
+
+func _put_sfx(buf: StreamPeerBuffer, sfx_name: String) -> void:
+	buf.put_u8(MatchNetwork.EV_SFX)
+	buf.put_utf8_string(sfx_name)
+	buf.put_float(0.0)
+	buf.put_float(0.0)
+
+func _replay_with_pool(pool: ParticlePool, data: PackedByteArray) -> void:
+	var stub := _fake_arena_for_pool(pool)
+	var decoder := MatchNetwork.new()
+	decoder.arena = stub
+	decoder._replay_events(data)
+	decoder.free()
+	stub.free()
+
 func _test_replay_events(guest_pool: ParticlePool) -> void:
 	print("EVENT replay decoder")
 	_sfx.clear()
-	_dust.clear()
-	_splash.clear()
-	_boost.clear()
+	_particle_requests.clear()
 	_explosions.clear()
 	_destroyed.clear()
 	_spawned.clear()
+	guest_pool.clear()
+	# One payload: SFX, EXPLOSION, a 5-record EV_PARTICLES batch (exhaust with
+	# frag type > 255 and spent 0xff, dust with owner 0, shape with owner 2,
+	# bubble), then SFX again to prove the decoder continues.
 	var buf := StreamPeerBuffer.new()
-	buf.put_u8(MatchNetwork.EV_SFX)
-	buf.put_utf8_string("replaySfx")
-	buf.put_float(11.0)
-	buf.put_float(22.0)
+	_put_sfx(buf, "replaySfx")
 	buf.put_u8(MatchNetwork.EV_EXPLOSION)
 	buf.put_float(1.0)
 	buf.put_float(2.0)
 	buf.put_float(48.0)
-	buf.put_u8(MatchNetwork.EV_SHRAPNEL)
-	buf.put_float(3.0)
-	buf.put_float(4.0)
-	buf.put_u16(350)
-	buf.put_float(0.0)
-	buf.put_float(0.0)
-	buf.put_u8(MatchNetwork.EV_FRAG_BURST)
-	buf.put_float(5.0)
-	buf.put_float(6.0)
-	buf.put_float(1.0)
-	buf.put_float(2.0)
-	buf.put_u8(MatchNetwork.EV_HIT_PUFFS)
-	buf.put_float(7.0)
-	buf.put_float(8.0)
-	buf.put_u16(30)
-	buf.put_u8(2)
-	buf.put_u8(MatchNetwork.EV_DUST_PUFFS)
-	buf.put_float(9.0)
-	buf.put_float(10.0)
-	buf.put_u16(150)
-	buf.put_u8(MatchNetwork.EV_SPLASH)
-	buf.put_float(12.0)
-	buf.put_float(13.0)
+	buf.put_u8(MatchNetwork.EV_PARTICLES)
 	buf.put_u16(5)
-	buf.put_u8(MatchNetwork.EV_BOOST)
-	buf.put_float(14.0)
-	buf.put_float(15.0)
-	buf.put_float(16.0)
-	buf.put_float(17.0)
-	buf.put_float(180.0)
-	buf.put_u8(1)
+	_put_p_exhaust(buf, Vector2(1.5, -2.25), Vector2(3.5, 4.25), 0xff, 0)
+	_put_p_exhaust(buf, Vector2(2.0, 3.0), Vector2(-1.0, 0.5), 511, 0xff)
+	_put_p_bird(buf, Vector2(10.0, 20.0), Vector2(-30.0, 40.0), 3,
+			ParticlePool.BIRD_DUST, 0)
+	_put_p_bird(buf, Vector2(5.5, 6.5), Vector2(7.0, 8.0), 7,
+			ParticlePool.BIRD_SHAPE, 2)
+	_put_p_bubble(buf, Vector2(-3.25, 9.5), Vector2(0.25, -0.5))
+	_put_sfx(buf, "afterParticles")
 	buf.put_u8(MatchNetwork.EV_SHIP_DESTROYED)
 	buf.put_u8(2)
 	buf.put_u8(1)
@@ -397,74 +429,110 @@ func _test_replay_events(guest_pool: ParticlePool) -> void:
 	buf.put_u8(2)
 	buf.put_float(50.0)
 	buf.put_float(60.0)
-	var decoder := MatchNetwork.new()
-	decoder._replay_events(buf.data_array)
-	decoder.free()
-	_check(_sfx.size() == 1 and _sfx[0][0] == "replaySfx" and _sfx[0][1] == Vector2(11, 22),
-			"EV_SFX replays play_sfx_requested with name and position")
+	_replay_with_pool(guest_pool, buf.data_array)
+	_check(_sfx.size() == 2 and _sfx[0][0] == "replaySfx"
+			and _sfx[0][1] == Vector2(0, 0) and _sfx[1][0] == "afterParticles",
+			"EV_SFX replays play_sfx_requested and decoding continues after EV_PARTICLES (%s)" %
+			str(_names(_sfx)))
 	_check(_explosions.size() == 1 and _explosions[0][0] == Vector2(1, 2)
 			and is_equal_approx(_explosions[0][1], 48.0), "EV_EXPLOSION replayed")
-	_check(_dust.size() == 1 and _dust[0][0] == Vector2(9, 10) and _dust[0][1] == 150,
-			"EV_DUST_PUFFS replayed")
-	_check(_splash.size() == 1 and _splash[0][0] == Vector2(12, 13) and _splash[0][1] == 5,
-			"EV_SPLASH replayed")
-	_check(_boost.size() == 1 and _boost[0][0] == Vector2(14, 15)
-			and _boost[0][1] == Vector2(16, 17) and is_equal_approx(_boost[0][2], 180.0)
-			and _boost[0][3] == 1, "EV_BOOST replayed")
 	_check(_destroyed.size() == 1 and _destroyed[0] == [2, 1], "EV_SHIP_DESTROYED replayed")
 	_check(_spawned.size() == 1 and _spawned[0][0] == 2 and _spawned[0][1] == Vector2(50, 60),
 			"EV_SHIP_SPAWNED replayed")
-	# EV_SHAPES: two shape records are appended to the decoder's pool.
+	_check(_particle_requests.is_empty(),
+			"EV_PARTICLES emits no particle-request EventBus signal (%s)" %
+			str(_particle_requests))
+	_check(guest_pool.exhaust_count() == 2 and guest_pool.bird_count() == 2
+			and guest_pool.bubble_count() == 1,
+			"EV_PARTICLES appends 2 exhaust, 2 bird, 1 bubble (%d/%d/%d)" %
+			[guest_pool.exhaust_count(), guest_pool.bird_count(), guest_pool.bubble_count()])
+	if guest_pool.exhaust_count() == 2 and guest_pool.bird_count() == 2 \
+			and guest_pool.bubble_count() == 1:
+		var ex_pos: PackedVector2Array = guest_pool.exhaust_positions()
+		var ex_vel: PackedVector2Array = guest_pool.exhaust_velocities()
+		var ex_type: PackedInt32Array = guest_pool.exhaust_types()
+		var ex_spent: PackedByteArray = guest_pool._exhaust_spent
+		_check(ex_pos[0] == Vector2(1.5, -2.25) and ex_vel[0] == Vector2(3.5, 4.25)
+				and ex_type[0] == 0xff and ex_spent[0] == 0,
+				"exhaust record round trips exact values (type %d spent %d)" %
+				[ex_type[0], ex_spent[0]])
+		_check(ex_pos[1] == Vector2(2.0, 3.0) and ex_vel[1] == Vector2(-1.0, 0.5)
+				and ex_type[1] == 511 and ex_spent[1] == 0xff,
+				"exhaust type > 255 (frag cloud) and spent 0xff round trip (%d/%d)" %
+				[ex_type[1], ex_spent[1]])
+		var b_pos: PackedVector2Array = guest_pool.bird_positions()
+		var b_vel: PackedVector2Array = guest_pool.bird_velocities()
+		var b_counter: PackedInt32Array = guest_pool.bird_counters()
+		var b_type: PackedInt32Array = guest_pool.bird_types()
+		var b_owner: PackedInt32Array = guest_pool.bird_owners()
+		_check(b_pos[0] == Vector2(10.0, 20.0) and b_vel[0] == Vector2(-30.0, 40.0)
+				and b_counter[0] == 3 and b_type[0] == ParticlePool.BIRD_DUST
+				and b_owner[0] == 0,
+				"dust bird record round trips with owner 0 (owner %d)" % b_owner[0])
+		_check(b_pos[1] == Vector2(5.5, 6.5) and b_vel[1] == Vector2(7.0, 8.0)
+				and b_counter[1] == 7 and b_type[1] == ParticlePool.BIRD_SHAPE
+				and b_owner[1] == 2,
+				"shape bird record round trips with owner 2 (owner %d counter %d)" %
+				[b_owner[1], b_counter[1]])
+		_check(guest_pool.bubble_positions()[0] == Vector2(-3.25, 9.5)
+				and guest_pool.bubble_velocities()[0] == Vector2(0.25, -0.5),
+				"bubble record round trips exact values")
+	# count == 0: an empty batch is accepted and decoding continues.
 	guest_pool.clear()
 	_sfx.clear()
-	var shapes_buf := StreamPeerBuffer.new()
-	shapes_buf.put_u8(MatchNetwork.EV_SHAPES)
-	shapes_buf.put_u16(2)
-	for rec in [[Vector2(10, 20), Vector2(-30, 40), 3, 21, 2],
-			[Vector2(5.5, 6.5), Vector2(7, 8), 7, 21, 1]]:
-		shapes_buf.put_float(rec[0].x)
-		shapes_buf.put_float(rec[0].y)
-		shapes_buf.put_float(rec[1].x)
-		shapes_buf.put_float(rec[1].y)
-		shapes_buf.put_u8(rec[2])
-		shapes_buf.put_u8(rec[3])
-		shapes_buf.put_u8(rec[4])
-	shapes_buf.put_u8(MatchNetwork.EV_SFX)
-	shapes_buf.put_utf8_string("afterShapes")
-	shapes_buf.put_float(0.0)
-	shapes_buf.put_float(0.0)
-	var stub2 := _fake_arena_for_pool(guest_pool)
-	var decoder2 := MatchNetwork.new()
-	decoder2.arena = stub2
-	decoder2._replay_events(shapes_buf.data_array)
-	decoder2.free()
-	stub2.free()
-	_check(guest_pool.bird_count() == 2, "EV_SHAPES appends every record to the pool (%d)" %
-			guest_pool.bird_count())
-	if guest_pool.bird_count() == 2:
-		_check(guest_pool.bird_positions()[0] == Vector2(10, 20)
-				and guest_pool.bird_velocities()[0] == Vector2(-30, 40)
-				and guest_pool.bird_counters()[0] == 3
-				and guest_pool.bird_types()[0] == 21
-				and guest_pool.bird_owners()[0] == 2
-				and guest_pool.bird_positions()[1] == Vector2(5.5, 6.5)
-				and guest_pool.bird_counters()[1] == 7,
-				"shape fields round trip through EVENT")
-	_check(_sfx.size() == 1 and _sfx[0][0] == "afterShapes",
-			"decoding continues with the next event after EV_SHAPES")
+	var empty_buf := StreamPeerBuffer.new()
+	empty_buf.put_u8(MatchNetwork.EV_PARTICLES)
+	empty_buf.put_u16(0)
+	_put_sfx(empty_buf, "afterEmpty")
+	_replay_with_pool(guest_pool, empty_buf.data_array)
+	_check(guest_pool.exhaust_count() == 0 and guest_pool.bird_count() == 0
+			and guest_pool.bubble_count() == 0, "count 0 batch appends nothing")
+	_check(_sfx.size() == 1 and _sfx[0][0] == "afterEmpty",
+			"decoding continues after an empty EV_PARTICLES batch")
+	# Unknown tag: the whole batch is dropped, even the valid record before it,
+	# and nothing after it is interpreted.
 	guest_pool.clear()
-	# A truncated shape record stops the decoder without crashing.
+	_sfx.clear()
+	var unknown_buf := StreamPeerBuffer.new()
+	unknown_buf.put_u8(MatchNetwork.EV_PARTICLES)
+	unknown_buf.put_u16(2)
+	_put_p_bird(unknown_buf, Vector2(1.0, 2.0), Vector2(3.0, 4.0), 1,
+			ParticlePool.BIRD_DUST, 0)
+	unknown_buf.put_u8(9)
+	unknown_buf.put_float(0.0)
+	_put_sfx(unknown_buf, "afterUnknown")
+	_replay_with_pool(guest_pool, unknown_buf.data_array)
+	_check(guest_pool.bird_count() == 0,
+			"unknown tag drops the whole batch (%d birds appended)" % guest_pool.bird_count())
+	_check(_sfx.is_empty(), "nothing after a corrupt EV_PARTICLES batch is replayed")
+	# Truncated second record: all-or-nothing, nothing appended.
+	guest_pool.clear()
 	var truncated := StreamPeerBuffer.new()
-	truncated.put_u8(MatchNetwork.EV_SHAPES)
+	truncated.put_u8(MatchNetwork.EV_PARTICLES)
 	truncated.put_u16(2)
+	_put_p_bird(truncated, Vector2(1.0, 2.0), Vector2(3.0, 4.0), 1,
+			ParticlePool.BIRD_DUST, 0)
+	truncated.put_u8(MatchNetwork.PT_EXHAUST)
 	truncated.put_float(1.0)
-	var stub3 := _fake_arena_for_pool(guest_pool)
-	var decoder3 := MatchNetwork.new()
-	decoder3.arena = stub3
-	decoder3._replay_events(truncated.data_array)
-	decoder3.free()
-	stub3.free()
-	_check(guest_pool.bird_count() == 0, "truncated EV_SHAPES record adds nothing")
+	_replay_with_pool(guest_pool, truncated.data_array)
+	_check(guest_pool.bird_count() == 0 and guest_pool.exhaust_count() == 0,
+			"truncated EV_PARTICLES record drops the whole batch (%d/%d)" %
+			[guest_pool.bird_count(), guest_pool.exhaust_count()])
+	# A count larger than the payload (corrupt) is rejected without appending.
+	guest_pool.clear()
+	var huge := StreamPeerBuffer.new()
+	huge.put_u8(MatchNetwork.EV_PARTICLES)
+	huge.put_u16(65535)
+	_put_p_bubble(huge, Vector2(1.0, 2.0), Vector2.ZERO)
+	_replay_with_pool(guest_pool, huge.data_array)
+	_check(guest_pool.bubble_count() == 0 and guest_pool.bird_count() == 0,
+			"oversized count drops the batch (%d bubbles)" % guest_pool.bubble_count())
+	# A payload too short for the count field drops the batch.
+	guest_pool.clear()
+	var short_count := PackedByteArray([MatchNetwork.EV_PARTICLES, 0x00])
+	_replay_with_pool(guest_pool, short_count)
+	_check(guest_pool.exhaust_count() == 0 and guest_pool.bird_count() == 0
+			and guest_pool.bubble_count() == 0, "EV_PARTICLES without count is rejected")
 	guest_pool.clear()
 
 ## Minimal arena stand-in for the decoder: MatchNetwork only reads
@@ -473,6 +541,99 @@ func _fake_arena_for_pool(pool: ParticlePool) -> ArenaController:
 	var stub := ArenaController.new()
 	stub.particle_pool = pool
 	return stub
+
+func _test_offline_capture_guardrail(pool: ParticlePool) -> void:
+	print("Offline guardrail: net_capture = false logs nothing")
+	pool.clear()
+	pool.net_capture = false
+	pool.visual_only = false
+	pool.emit_thrust(Vector2(64, 64), Vector2.ZERO, 180.0, 1.0)
+	pool.emit_shrapnel(Vector2(64, 64), 10)
+	pool.emit_frag_burst(Vector2(64, 64), Vector2.ZERO)
+	pool.emit_hit_puffs(Vector2(64, 64), 5, 1)
+	pool.emit_boost(Vector2(64, 64), Vector2.ZERO, 0.0, 5)
+	pool.emit_death_burst(Vector2(64, 64), Vector2.ZERO, 1)
+	pool.emit_dust_puffs(Vector2(64, 64), 5)
+	pool.emit_splash(Vector2(64, 64), 5)
+	pool.emit_water_trail(Vector2(64, 64))
+	var spawned := pool.exhaust_count() + pool.bird_count() + pool.bubble_count()
+	_check(spawned > 0, "offline pool still spawns particles (%d)" % spawned)
+	_check(pool.drain_captured().is_empty(),
+			"net_capture = false leaves the capture log empty")
+	pool.clear()
+	# Same emitters with net_capture on log one record per spawned particle.
+	pool.net_capture = true
+	pool.emit_death_burst(Vector2(64, 64), Vector2.ZERO, 2)
+	var logged := pool.drain_captured()
+	_check(pool.bird_count() == ParticlePool.DEATH_BURST_COUNT
+			and logged.size() == ParticlePool.DEATH_BURST_COUNT,
+			"net_capture = true logs one record per death-burst shape (%d/%d)" %
+			[logged.size(), pool.bird_count()])
+	pool.net_capture = false
+	pool.clear()
+
+## Guest pool (visual_only): every public/internals emitter is a no-op, and
+## add_replica_particles is the only way particles enter the pool.
+func _test_visual_only_emitters(pool: ParticlePool) -> void:
+	print("visual_only pool: emitters are no-ops, add_replica_particles works")
+	pool.clear()
+	pool.visual_only = true
+	pool.net_capture = false
+	pool.emit_thrust(Vector2.ZERO, Vector2.ZERO, 0.0, 1.0)
+	pool.emit_shrapnel(Vector2.ZERO, 50)
+	pool.emit_frag_burst(Vector2.ZERO, Vector2.ZERO)
+	pool.emit_hit_puffs(Vector2.ZERO, 10, 1)
+	pool.emit_boost(Vector2.ZERO, Vector2.ZERO, 0.0, 10)
+	pool.emit_death_burst(Vector2.ZERO, Vector2.ZERO, 1)
+	pool.emit_dust_puffs(Vector2.ZERO, 10)
+	pool.emit_splash(Vector2.ZERO, 10)
+	pool.emit_water_trail(Vector2.ZERO)
+	pool._emit_puff(Vector2.ZERO, Vector2.ZERO, 0.0)
+	pool._emit_birds(Vector2.ZERO, 5, ParticlePool.BIRD_DUST, 0, 0.01)
+	pool._emit_dust(Vector2.ZERO, 5)
+	pool._emit_sparkle(Vector2.ZERO)
+	pool._emit_bubble(Vector2.ZERO, Vector2.ZERO, 0.0)
+	pool._emit_pops(Vector2.ZERO, 5)
+	pool._emit_water_particles(Vector2.ZERO, 5)
+	pool._spawn_shape_split(Vector2.ZERO, Vector2.ZERO, 1)
+	_check(pool.exhaust_count() == 0 and pool.bird_count() == 0
+			and pool.bubble_count() == 0,
+			"every pool emitter is a no-op in visual_only (%d/%d/%d)" %
+			[pool.exhaust_count(), pool.bird_count(), pool.bubble_count()])
+	_check(pool.drain_captured().is_empty(), "visual_only pool logs nothing")
+	# add_replica_particles appends directly and never captures, even if
+	# net_capture were switched on by mistake.
+	pool.net_capture = true
+	pool.add_replica_particles([
+		{"kind": "exhaust", "pos": Vector2(1, 2), "vel": Vector2(3, 4),
+				"type": 0xc0, "spent": 0},
+		{"kind": "bird", "pos": Vector2(5, 6), "vel": Vector2(7, 8),
+				"counter": 2, "type": ParticlePool.BIRD_SHAPE, "owner": 1},
+		{"kind": "bubble", "pos": Vector2(9, 10), "vel": Vector2(11, 12)},
+	])
+	_check(pool.exhaust_count() == 1 and pool.bird_count() == 1
+			and pool.bubble_count() == 1,
+			"add_replica_particles appends each kind (%d/%d/%d)" %
+			[pool.exhaust_count(), pool.bird_count(), pool.bubble_count()])
+	_check(pool.drain_captured().is_empty(),
+			"add_replica_particles never re-captures records")
+	# Same caps as the host: a full pool refuses new entries.
+	pool.net_capture = false
+	pool.visual_only = false
+	pool.clear()
+	pool.net_capture = true
+	var chores: Array = []
+	for _i in range(ParticlePool.MAX_PARTICLES):
+		chores.append({"kind": "exhaust", "pos": Vector2.ZERO, "vel": Vector2.ZERO,
+				"type": 1, "spent": 0})
+	pool.add_replica_particles(chores)
+	pool.drain_captured()
+	pool.add_replica_particles([{"kind": "exhaust", "pos": Vector2.ONE,
+			"vel": Vector2.ZERO, "type": 1, "spent": 0}])
+	_check(pool.exhaust_count() == ParticlePool.MAX_PARTICLES,
+			"full exhaust pool refuses new replica records (%d)" % pool.exhaust_count())
+	pool.net_capture = false
+	pool.clear()
 
 # --- Probe: host freeze before READY and READY timeout -----------------------
 
@@ -591,6 +752,8 @@ func _run() -> void:
 	var scratch_pool := ParticlePool.new()
 	add_child(scratch_pool)
 	_test_replay_events(scratch_pool)
+	_test_offline_capture_guardrail(scratch_pool)
+	_test_visual_only_emitters(scratch_pool)
 	scratch_pool.queue_free()
 	await _test_host_freeze_and_timeout()
 
@@ -617,6 +780,8 @@ func _run() -> void:
 		await _test_guest_input(host_arena, guest_arena)
 		await _test_projectiles_over_net(host_arena, guest_arena)
 		_test_visual_only(guest_arena)
+		await _test_particle_replication(host_arena, guest_arena)
+		await _test_particle_chunking(host_arena, guest_arena)
 		await _test_events_and_shapes(host_arena, guest_arena)
 		await _test_match_end(host_main, guest_main)
 	_free_main(host_main)
@@ -893,12 +1058,9 @@ func _test_visual_only(guest_arena: ArenaController) -> void:
 		var shield_before := target.state.shield
 		var vel_before := target.state.velocity
 		_sfx.clear()
-		pool.add_bird_replica(
-				PackedVector2Array([Vector2(cell.x + 0.5, cell.y + 0.5)]),
-				PackedVector2Array([Vector2.ZERO]),
-				PackedInt32Array([7]),
-				PackedInt32Array([ParticlePool.BIRD_SHAPE]),
-				PackedInt32Array([1]))
+		pool.add_replica_particles([{"kind": "bird",
+				"pos": Vector2(cell.x + 0.5, cell.y + 0.5), "vel": Vector2.ZERO,
+				"counter": 7, "type": ParticlePool.BIRD_SHAPE, "owner": 1}])
 		_check(pool.bird_count() == 1, "shape added to the guest pool")
 		pool._update_birds(1.0 / 60.0)
 		_check(pool.bird_count() == 0, "shape removed on contact with the ship")
@@ -921,12 +1083,10 @@ func _test_visual_only(guest_arena: ArenaController) -> void:
 	if terrain_cell != Vector2i(-1, -1):
 		pool.clear()
 		_sfx.clear()
-		pool.add_bird_replica(
-				PackedVector2Array([Vector2(terrain_cell.x + 0.5, terrain_cell.y + 0.5)]),
-				PackedVector2Array([Vector2(-60.0, 0.0)]),
-				PackedInt32Array([ParticlePool.SHAPE_SPLIT_ID]),
-				PackedInt32Array([ParticlePool.BIRD_SHAPE]),
-				PackedInt32Array([1]))
+		pool.add_replica_particles([{"kind": "bird",
+				"pos": Vector2(terrain_cell.x + 0.5, terrain_cell.y + 0.5),
+				"vel": Vector2(-60.0, 0.0), "counter": ParticlePool.SHAPE_SPLIT_ID,
+				"type": ParticlePool.BIRD_SHAPE, "owner": 1}])
 		pool._update_birds(1.0 / 60.0)
 		_check(pool.bird_count() == 0, "shape touching terrain is removed on the guest")
 		_check(_count_type(pool, ParticlePool.BIRD_SHAPE) == 0, "shape id 7 does not split on the guest")
@@ -946,6 +1106,220 @@ func _test_visual_only(guest_arena: ArenaController) -> void:
 		_check(other.state.velocity == other_vel_before, "exhaust puff does not push a ship on the guest")
 		_check(pool.exhaust_count() == 0, "puff is consumed by the silhouette")
 	pool.clear()
+
+## Compares the guest pool entries (in append order) with the host records
+## cloned before the flush frame. Exact equality: positions/velocities are
+## 32-bit floats and make the round trip through the wire unchanged.
+## Returns "" when everything matches, else the first mismatch.
+func _replica_mismatch(pool: ParticlePool, records: Array) -> String:
+	var ex := 0
+	var bird := 0
+	var bub := 0
+	for rec in records:
+		match String(rec["kind"]):
+			"exhaust":
+				if ex >= pool.exhaust_count():
+					return "missing exhaust record %d" % ex
+				var want_spent := int(rec["spent"]) & 0xFF
+				if pool.exhaust_positions()[ex] != rec["pos"] \
+						or pool.exhaust_velocities()[ex] != rec["vel"] \
+						or pool.exhaust_types()[ex] != int(rec["type"]) \
+						or pool._exhaust_spent[ex] != want_spent:
+					return ("exhaust %d mismatch: got pos %s vel %s type %d spent %d, " +
+							"want pos %s vel %s type %d spent %d") % [
+						ex, pool.exhaust_positions()[ex], pool.exhaust_velocities()[ex],
+						pool.exhaust_types()[ex], pool._exhaust_spent[ex],
+						rec["pos"], rec["vel"], int(rec["type"]), want_spent]
+				ex += 1
+			"bird":
+				if bird >= pool.bird_count():
+					return "missing bird record %d" % bird
+				if pool.bird_positions()[bird] != rec["pos"] \
+						or pool.bird_velocities()[bird] != rec["vel"] \
+						or pool.bird_counters()[bird] != int(rec["counter"]) \
+						or pool.bird_types()[bird] != int(rec["type"]) \
+						or pool.bird_owners()[bird] != int(rec["owner"]):
+					return ("bird %d mismatch: got pos %s vel %s counter %d type %d owner %d, " +
+							"want pos %s vel %s counter %d type %d owner %d") % [
+						bird, pool.bird_positions()[bird], pool.bird_velocities()[bird],
+						pool.bird_counters()[bird], pool.bird_types()[bird],
+						pool.bird_owners()[bird], rec["pos"], rec["vel"],
+						int(rec["counter"]), int(rec["type"]), int(rec["owner"])]
+				bird += 1
+			"bubble":
+				if bub >= pool.bubble_count():
+					return "missing bubble record %d" % bub
+				if pool.bubble_positions()[bub] != rec["pos"] \
+						or pool.bubble_velocities()[bub] != rec["vel"]:
+					return "bubble %d mismatch: got pos %s vel %s, want pos %s vel %s" % [
+						bub, pool.bubble_positions()[bub], pool.bubble_velocities()[bub],
+						rec["pos"], rec["vel"]]
+				bub += 1
+	if ex != pool.exhaust_count() or bird != pool.bird_count() \
+			or bub != pool.bubble_count():
+		return "extra guest entries: exhaust %d/%d bird %d/%d bubble %d/%d" % [
+			pool.exhaust_count(), ex, pool.bird_count(), bird,
+			pool.bubble_count(), bub]
+	return ""
+
+## Freezes host ships and both pools for the duration of `body` (called with
+## no arguments) so the exact particle batch is not polluted by thrust/water
+## trail emitted during the wait frames.
+func _quiet_host_ships(host_arena: ArenaController) -> Array:
+	var frozen: Array = []
+	for ship in host_arena.ships:
+		if is_instance_valid(ship) and ship.is_physics_processing():
+			ship.set_physics_process(false)
+			frozen.append(ship)
+	return frozen
+
+func _unquiet_host_ships(frozen: Array) -> void:
+	for ship in frozen:
+		if is_instance_valid(ship):
+			ship.set_physics_process(true)
+
+func _test_particle_replication(host_arena: ArenaController,
+		guest_arena: ArenaController) -> void:
+	print("EV_PARTICLES replication: host -> guest exact values")
+	var host_pool := host_arena.particle_pool
+	var guest_pool := guest_arena.particle_pool
+	# Let any pending capture flush, then start from empty pools and stop the
+	# pool physics on both sides so entries stay exactly as appended.
+	await _physics_frames(1)
+	var frozen := _quiet_host_ships(host_arena)
+	host_pool.clear()
+	guest_pool.clear()
+	host_pool.set_physics_process(false)
+	guest_pool.set_physics_process(false)
+	_particle_requests.clear()
+	var spot: Variant = host_arena.level_map.find_free_spot(64, 64)
+	var pos: Vector2 = Vector2(320, 200) if spot == null else (spot as Vector2)
+	_check(spot != null, "free 64x64 spot for the particle batch (%s)" % str(pos))
+	# Host-side generation through the real paths: thrust emitter, EventBus
+	# dust, splash, death burst, frag cloud; plus one direct exhaust push for
+	# the spent 0xff / type > 255 edge values.
+	host_pool.emit_thrust(pos, Vector2(12.0, -4.0), 90.0, 1.0)
+	EventBus.dust_puffs_requested.emit(pos, 30)
+	EventBus.splash_requested.emit(pos, 5)
+	EventBus.shape_burst_requested.emit(pos, Vector2.ZERO, 2)
+	EventBus.frag_burst_requested.emit(pos, Vector2.ZERO)
+	host_pool._push_exhaust(pos, Vector2(1.0, -1.0), 300, 0xff)
+	# Clone the capture log BEFORE the flush frame: MatchNetwork drains it in
+	# the host's _physics_process.
+	var records: Array = host_pool._captured.duplicate(true)
+	# The observers above saw the host's own trigger signals in this
+	# single-process setup; from here on only a replay could emit them.
+	_particle_requests.clear()
+	var exhaust_n := 0
+	var dust_n := 0
+	var shape_n := 0
+	var bubble_n := 0
+	var high_type_n := 0
+	var spent_ff_n := 0
+	for rec in records:
+		match String(rec["kind"]):
+			"exhaust":
+				exhaust_n += 1
+				if int(rec["type"]) > 255:
+					high_type_n += 1
+				if int(rec["spent"]) == 0xff:
+					spent_ff_n += 1
+			"bird":
+				if int(rec["type"]) == ParticlePool.BIRD_DUST:
+					dust_n += 1
+				elif int(rec["type"]) == ParticlePool.BIRD_SHAPE:
+					shape_n += 1
+			"bubble":
+				bubble_n += 1
+	_check(records.size() == exhaust_n + dust_n + shape_n + bubble_n
+			and exhaust_n >= 1 + 250 and dust_n == 30
+			and shape_n == ParticlePool.DEATH_BURST_COUNT and bubble_n == 5,
+			"host captured thrust exhaust + frag cloud, 30 dust, 100 shapes, 5 bubbles (%d: %d/%d/%d/%d)" %
+			[records.size(), exhaust_n, dust_n, shape_n, bubble_n])
+	_check(high_type_n >= 1 and spent_ff_n >= 1,
+			"host capture includes frag type > 255 (%d) and a spent 0xff puff (%d)" %
+			[high_type_n, spent_ff_n])
+	# Flush frame + guest poll.
+	var received := await _wait_until(func() -> bool:
+		return guest_pool.exhaust_count() + guest_pool.bird_count() \
+				+ guest_pool.bubble_count() >= records.size(), 12)
+	_check(received, "guest received the EV_PARTICLES batch (%d records, guest %d/%d/%d)" %
+			[records.size(), guest_pool.exhaust_count(), guest_pool.bird_count(),
+			guest_pool.bubble_count()])
+	var mismatch := _replica_mismatch(guest_pool, records)
+	_check(mismatch == "", "guest pool matches every host record field-by-field: %s" %
+			("ok" if mismatch == "" else mismatch))
+	_check(_count_type(guest_pool, ParticlePool.BIRD_SHAPE) == ParticlePool.DEATH_BURST_COUNT
+			and _count_type(guest_pool, ParticlePool.BIRD_DUST) == 30,
+			"guest pool has 100 shapes and 30 dust birds (%d/%d)" %
+			[_count_type(guest_pool, ParticlePool.BIRD_SHAPE),
+			_count_type(guest_pool, ParticlePool.BIRD_DUST)])
+	_check(_particle_requests.is_empty(),
+			"replication emitted no particle-request EventBus signal (%s)" %
+			str(_particle_requests))
+	# Restore the normal per-frame particle simulation.
+	host_pool.clear()
+	guest_pool.clear()
+	host_pool.set_physics_process(true)
+	guest_pool.set_physics_process(true)
+	_unquiet_host_ships(frozen)
+	await _physics_frames(1)
+	host_pool.clear()
+	guest_pool.clear()
+
+## One frame with more than PARTICLE_BATCH records must be split into
+## multiple EV_PARTICLES packets, none over the batch size, all delivered.
+func _test_particle_chunking(host_arena: ArenaController,
+		guest_arena: ArenaController) -> void:
+	print("EV_PARTICLES chunking over PARTICLE_BATCH")
+	var host_pool := host_arena.particle_pool
+	var guest_pool := guest_arena.particle_pool
+	await _physics_frames(1)
+	var frozen := _quiet_host_ships(host_arena)
+	host_pool.clear()
+	guest_pool.clear()
+	host_pool.set_physics_process(false)
+	guest_pool.set_physics_process(false)
+	var guest_link := guest_arena.net._link as LoopbackLink
+	_check(guest_link != null, "guest loopback link available")
+	if guest_link == null:
+		_unquiet_host_ships(frozen)
+		host_pool.set_physics_process(true)
+		guest_pool.set_physics_process(true)
+		return
+	var counts: Array = []
+	var observer := func(data: PackedByteArray) -> void:
+		if data.size() >= 4 and data[0] == NetChannel.Opcode.EVENT \
+				and data[1] == MatchNetwork.EV_PARTICLES:
+			var b := StreamPeerBuffer.new()
+			b.data_array = data.slice(2)
+			counts.append(b.get_u16())
+	guest_link.binary_received.connect(observer)
+	var spot: Variant = host_arena.level_map.find_free_spot(64, 64)
+	var pos: Vector2 = Vector2(320, 200) if spot == null else (spot as Vector2)
+	for i in range(6):
+		host_pool.emit_death_burst(pos + Vector2(float(i), 0.0), Vector2.ZERO, 1 + i % 2)
+	var records: Array = host_pool._captured.duplicate(true)
+	_check(records.size() == 600, "host captured 600 bird records in one frame (%d)" %
+			records.size())
+	await _wait_until(func() -> bool:
+		return guest_pool.bird_count() >= 600, 12)
+	await _pump(1)
+	guest_link.binary_received.disconnect(observer)
+	_check(counts == [512, 88],
+			"600 records are split into 2 EV_PARTICLES packets of 512 + 88 (%s)" % str(counts))
+	_check(guest_pool.bird_count() == 600 and guest_pool.exhaust_count() == 0
+			and guest_pool.bubble_count() == 0,
+			"guest received all 600 records (%d)" % guest_pool.bird_count())
+	var mismatch := _replica_mismatch(guest_pool, records)
+	_check(mismatch == "", "all 600 chunked records match the host field-by-field: %s" %
+			("ok" if mismatch == "" else mismatch))
+	host_pool.clear()
+	guest_pool.clear()
+	host_pool.set_physics_process(true)
+	guest_pool.set_physics_process(true)
+	_unquiet_host_ships(frozen)
+	await _physics_frames(1)
 
 func _silhouette_empty_cell(map: LevelMapService, ship: ShipController) -> Vector2i:
 	if ship.view == null:
@@ -997,14 +1371,14 @@ func _test_events_and_shapes(host_arena: ArenaController, guest_arena: ArenaCont
 	_check(_count_type(host_arena.particle_pool, ParticlePool.BIRD_SHAPE) - host_shapes_before
 			== ParticlePool.DEATH_BURST_COUNT,
 			"host death burst spawns 100 shapes in its pool")
-	# Wait for the next host flush + guest poll to deliver EV_SHAPES/EV_SFX.
+	# Wait for the next host flush + guest poll to deliver EV_PARTICLES/EV_SFX.
 	var relayed := false
 	for _i in range(8):
 		await _physics_frames(1)
 		if _count_type(guest_arena.particle_pool, ParticlePool.BIRD_SHAPE) - guest_shapes_before >= 80:
 			relayed = true
 			break
-	_check(relayed, "guest pool received the host shapes via EV_SHAPES (%d new)" %
+	_check(relayed, "guest pool received the host shapes via EV_PARTICLES (%d new)" %
 			(_count_type(guest_arena.particle_pool, ParticlePool.BIRD_SHAPE) - guest_shapes_before))
 	if relayed:
 		var near := 0
@@ -1193,12 +1567,13 @@ func _test_match_result_path() -> void:
 		_check(guest_main.last_winner_id == 2 and guest_main._online_game_over,
 				"guest stored winner 2 and flags the online game over")
 		# Both arenas are torn down on GAME_OVER: the host MatchNetwork had
-		# connected its EventBus capture handlers during play (12 signals),
-		# the guest only listens on the channel; after the screen change no
-		# MatchNetwork stays connected to EventBus.
+		# connected its EventBus capture handlers during play (6 signals: sfx,
+		# explosion, destroyed, spawned, projectile, match_finished), the guest
+		# only listens on the channel; after the screen change no MatchNetwork
+		# stays connected to EventBus.
 		var conns_after := _match_network_connections()
-		_check(conns_playing == 12 and conns_after == 0,
-				"host MatchNetwork connected 12 EventBus handlers in play, none left after GAME_OVER (%d -> %d)" %
+		_check(conns_playing == 6 and conns_after == 0,
+				"host MatchNetwork connected 6 EventBus handlers in play, none left after GAME_OVER (%d -> %d)" %
 				[conns_playing, conns_after])
 	_free_main(host_main)
 	_free_main(guest_main)

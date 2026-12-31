@@ -141,13 +141,16 @@ var level_map: LevelMapService = null
 ## Ships group of the owning arena (online tests run two arenas in one process).
 var ships_group: String = "ships"
 ## Guest replica mode: the pool only draws. Exhaust/bird particles never push
-## ships (FUN_00406400 velocity/30, FUN_00405010 shape hit damage/push) and
-## shape terrain/ship contacts and split spawns stay silent: those gameplay
-## effects are simulated by the host and arrive as snapshots/events.
+## ships (FUN_00406400 velocity/30, FUN_00405010 shape hit damage/push), every
+## emitter (public or pool-internal) is silent (no spawn from the guest's own
+## RNG) and shape contacts stay silent: the host simulates all of it and
+## replicates every particle with its exact values (EV_PARTICLES), applied by
+## add_replica_particles.
 var visual_only: bool = false
-## Host: when true, every shape spawned (death burst, reactive blast, splits)
-## and every pool-internal dust burst (shape hitting terrain or a ship) is
-## logged for MatchNetwork to replicate to the guest with the host's values.
+## Host: when true every particle appended to any of the three pools (thrust,
+## shrapnel, frag, hit puffs, boost, death burst, dust, pops, water trail,
+## splash, shape splits) is logged with its final values for MatchNetwork to
+## replicate to the guest.
 var net_capture: bool = false
 var _captured: Array[Dictionary] = []
 
@@ -157,11 +160,47 @@ func drain_captured() -> Array[Dictionary]:
 	_captured = []
 	return out
 
-## Guest: a dust burst at the host's already-resolved spot, re-rolled locally
-## like any other FUN_00408f10 type-0x14 burst.
-func emit_replica_burst(at_position: Vector2, count: int, bird_type: int,
-		owner_id: int) -> void:
-	_emit_birds(at_position, count, bird_type, owner_id, BIRD_JITTER_SCALE)
+## Single append points for the three pools. Each enforces the pool cap,
+## appends the entry and, only when the append really happened and net_capture
+## is on, logs the final values for the guest.
+func _push_exhaust(pos: Vector2, vel: Vector2, particle_type: int,
+		spent: int) -> bool:
+	if _exhaust_pos.size() >= MAX_PARTICLES:
+		return false
+	_exhaust_pos.append(pos)
+	_exhaust_vel.append(vel)
+	_exhaust_type.append(particle_type)
+	_exhaust_spent.append(spent & 0xFF)
+	if net_capture:
+		_captured.append({"kind": "exhaust", "pos": pos, "vel": vel,
+				"type": particle_type, "spent": spent & 0xFF})
+	return true
+
+func _push_bird(pos: Vector2, vel: Vector2, counter: int, bird_type: int,
+		owner_id: int, cap: int = MAX_BIRDS) -> bool:
+	# The death-burst cap (1700) belongs to emit_death_burst only: shapes born
+	# elsewhere (splits) stop at the ordinary 1500 cap, like the host and the
+	# guest add_replica_particles() agree.
+	if _bird_pos.size() >= cap:
+		return false
+	_bird_pos.append(pos)
+	_bird_vel.append(vel)
+	_bird_counter.append(counter)
+	_bird_type.append(bird_type)
+	_bird_owner.append(owner_id)
+	if net_capture:
+		_captured.append({"kind": "bird", "pos": pos, "vel": vel,
+				"counter": counter, "type": bird_type, "owner": owner_id})
+	return true
+
+func _push_bubble(pos: Vector2, vel: Vector2) -> bool:
+	if _bubble_pos.size() >= MAX_PARTICLES:
+		return false
+	_bubble_pos.append(pos)
+	_bubble_vel.append(vel)
+	if net_capture:
+		_captured.append({"kind": "bubble", "pos": pos, "vel": vel})
+	return true
 
 ## Sprite-palette grey entries 0xDF..0xEF (223..239) used by the dust puffs and
 ## by the homing missile ring. The ramp holds 239..224 at indices 16..31; 223
@@ -186,30 +225,39 @@ var _bird_owner := PackedInt32Array()
 var _bubble_pos := PackedVector2Array()
 var _bubble_vel := PackedVector2Array()
 
-## Guest replay: appends bird entries (dust, pop, shape) with the host's values.
-func add_bird_replica(
-		positions: PackedVector2Array,
-		velocities: PackedVector2Array,
-		counters: PackedInt32Array,
-		types: PackedInt32Array,
-		owners: PackedInt32Array
-	) -> void:
-	for i in range(positions.size()):
-		if _bird_pos.size() >= MAX_BIRDS:
-			break
-		_bird_pos.append(positions[i])
-		_bird_vel.append(velocities[i])
-		_bird_counter.append(counters[i])
-		_bird_type.append(types[i])
-		_bird_owner.append(owners[i])
-	queue_redraw()
-
-## Removes the last `count` bird entries (a shape replaced by its host dust).
-func trim_birds(count: int) -> void:
-	for _i in range(count):
-		if _bird_pos.is_empty():
-			return
-		_remove_bird(_bird_pos.size() - 1)
+## Guest replay: appends host particles with their exact values (no RNG, no
+## spot search, no capture even if net_capture were on). Caps and refusal
+## follow the host: a full pool drops the new entry, like the host emitters
+## return at the cap. Shapes use the death-burst cap (1700); the other birds
+## and the exhaust/water pools stop at 1500.
+func add_replica_particles(records: Array) -> void:
+	var changed := false
+	for rec in records:
+		match String(rec.get("kind", "")):
+			"exhaust":
+				if _exhaust_pos.size() < MAX_PARTICLES:
+					_exhaust_pos.append(rec["pos"])
+					_exhaust_vel.append(rec["vel"])
+					_exhaust_type.append(int(rec["type"]))
+					_exhaust_spent.append(int(rec["spent"]) & 0xFF)
+					changed = true
+			"bird":
+				var bird_type := int(rec["type"])
+				var cap := DEATH_BURST_CAP if bird_type == BIRD_SHAPE else MAX_BIRDS
+				if _bird_pos.size() < cap:
+					_bird_pos.append(rec["pos"])
+					_bird_vel.append(rec["vel"])
+					_bird_counter.append(int(rec["counter"]))
+					_bird_type.append(bird_type)
+					_bird_owner.append(int(rec["owner"]))
+					changed = true
+			"bubble":
+				if _bubble_pos.size() < MAX_PARTICLES:
+					_bubble_pos.append(rec["pos"])
+					_bubble_vel.append(rec["vel"])
+					changed = true
+	if changed:
+		queue_redraw()
 
 func _physics_process(delta: float) -> void:
 	var had_particles := not _exhaust_pos.is_empty() \
@@ -304,6 +352,8 @@ func emit_thrust(
 		angle_degrees: float,
 		thrust_amount: float = 1.0
 	) -> void:
+	if visual_only:
+		return
 	var count := 1
 	var roll := float(randi() % 256)
 	if roll < 64.0 * thrust_amount:
@@ -317,6 +367,8 @@ func emit_thrust(
 	queue_redraw()
 
 func _emit_puff(ship_position: Vector2, ship_velocity: Vector2, angle_degrees: float) -> void:
+	if visual_only:
+		return
 	# Offset 6 + rand(4) px along the raw ship axis, behind the nozzle.
 	var back_offset := 6.0 + float(randi() % 4)
 	var back := -ShipState.direction_from_degrees(angle_degrees)
@@ -338,10 +390,8 @@ func _emit_puff(ship_position: Vector2, ship_velocity: Vector2, angle_degrees: f
 	var spread := float(randi() % 256 - randi() % 256) * 0.04
 	var quantized := ShipState.quantize_degrees(angle_degrees)
 	var direction := -ShipState.direction_from_degrees(quantized + spread)
-	_exhaust_pos.append(spot)
-	_exhaust_vel.append(ship_velocity + direction * PARTICLE_SPEED)
-	_exhaust_type.append(0xc0 + randi() % 64)
-	_exhaust_spent.append(0)
+	_push_exhaust(spot, ship_velocity + direction * PARTICLE_SPEED,
+			0xc0 + randi() % 64, 0)
 
 ## FUN_004096f0: radial shrapnel puffs. Each particle picks a random direction
 ## (rand(2047) * 0.17857143 rad) and a speed of (rand(511) + 3072) * 0.1 *
@@ -353,16 +403,17 @@ func emit_shrapnel(
 		count: int,
 		base_velocity: Vector2 = Vector2.ZERO
 	) -> void:
+	if visual_only:
+		return
 	for _i in range(count):
 		if _exhaust_pos.size() >= MAX_PARTICLES:
 			return
 		var angle := float(randi() % 2048) * 0.17857143
 		var speed := float(randi() % 512 + 3072) * 0.1 * PI / 180.0 \
 				* UNIT_TO_PX_PER_SECOND
-		_exhaust_pos.append(explosion_position)
-		_exhaust_vel.append(base_velocity + Vector2(sin(angle), cos(angle)) * speed)
-		_exhaust_type.append(PARTICLE_MAX_TYPE)
-		_exhaust_spent.append(0)
+		_push_exhaust(explosion_position,
+				base_velocity + Vector2(sin(angle), cos(angle)) * speed,
+				PARTICLE_MAX_TYPE, 0)
 	queue_redraw()
 
 ## FUN_00409360: the fragmentation bomb's own puff cloud. It differs from
@@ -370,18 +421,17 @@ func emit_shrapnel(
 ## lifetime), a random speed of rand(2047) * 0.05 * pi/180 units/tick
 ## (0..129 px/s), plus 25 % of the bomb velocity.
 func emit_frag_burst(explosion_position: Vector2, base_velocity: Vector2) -> void:
+	if visual_only:
+		return
 	for _i in range(250):
 		if _exhaust_pos.size() >= MAX_PARTICLES:
 			return
 		var angle := float(randi() % 2048) * 0.17857143
 		var speed := float(randi() % 2048) * 0.05 * PI / 180.0 \
 				* UNIT_TO_PX_PER_SECOND
-		_exhaust_pos.append(explosion_position)
-		_exhaust_vel.append(
-			base_velocity + Vector2(sin(angle), cos(angle)) * speed
-		)
-		_exhaust_type.append(randi() % 512)
-		_exhaust_spent.append(0)
+		_push_exhaust(explosion_position,
+				base_velocity + Vector2(sin(angle), cos(angle)) * speed,
+				randi() % 512, 0)
 	queue_redraw()
 
 ## FUN_00408f10 with type 0x10: impact cloud of a special bird that dies on a
@@ -396,6 +446,8 @@ func emit_frag_burst(explosion_position: Vector2, base_velocity: Vector2) -> voi
 func emit_hit_puffs(
 		explosion_position: Vector2, count: int, _owner_id: int = 1
 	) -> void:
+	if visual_only:
+		return
 	var spot: Variant = _spot_search(explosion_position)
 	if spot == null:
 		return
@@ -406,10 +458,7 @@ func emit_hit_puffs(
 				* UNIT_TO_PX_PER_SECOND
 		var vy := float(randi() % 256 - randi() % 256) * BIRD_JITTER_SCALE \
 				* UNIT_TO_PX_PER_SECOND
-		_exhaust_pos.append(spot)
-		_exhaust_vel.append(Vector2(vx, vy))
-		_exhaust_type.append(PARTICLE_MAX_TYPE)
-		_exhaust_spent.append(0)
+		_push_exhaust(spot, Vector2(vx, vy), PARTICLE_MAX_TYPE, 0)
 	queue_redraw()
 
 ## FUN_00410b80: the boost emits 100 type-0xff puffs 6..31 px behind the ship,
@@ -420,6 +469,8 @@ func emit_boost(
 		angle_degrees: float,
 		count: int = 100
 	) -> void:
+	if visual_only:
+		return
 	for _i in range(count):
 		if _exhaust_pos.size() >= MAX_PARTICLES:
 			return
@@ -427,12 +478,9 @@ func emit_boost(
 		var back := -ShipState.direction_from_degrees(angle_degrees)
 		var spread := float(randi() % 256 - randi() % 256) * 0.06666667
 		var direction := -ShipState.direction_from_degrees(angle_degrees + spread)
-		_exhaust_pos.append(ship_position + back * back_offset)
-		_exhaust_vel.append(
-			ship_velocity + direction * 5.0 * UNIT_TO_PX_PER_SECOND
-		)
-		_exhaust_type.append(PARTICLE_MAX_TYPE)
-		_exhaust_spent.append(0)
+		_push_exhaust(ship_position + back * back_offset,
+				ship_velocity + direction * 5.0 * UNIT_TO_PX_PER_SECOND,
+				PARTICLE_MAX_TYPE, 0)
 	queue_redraw()
 
 ## FUN_004095c0: the ship death burst. Each of the 100 particles picks a full
@@ -442,24 +490,18 @@ func emit_boost(
 func emit_death_burst(
 		ship_position: Vector2, ship_velocity: Vector2, owner_id: int = 1
 	) -> void:
+	if visual_only:
+		return
 	for _i in range(DEATH_BURST_COUNT):
 		if _bird_pos.size() >= DEATH_BURST_CAP:
 			return
 		var angle := float(randi() % 128) * 0.049456
 		var speed := float(randi() % 256 + 50) * PI / 180.0 \
 				* UNIT_TO_PX_PER_SECOND
-		_bird_pos.append(ship_position)
-		_bird_vel.append(
-			ship_velocity * 0.1 + Vector2(sin(angle), cos(angle)) * speed
-		)
-		_bird_counter.append(randi() % DEATH_BURST_SHAPES)
-		_bird_type.append(DEATH_BURST_TYPE)
-		_bird_owner.append(owner_id)
-		if net_capture:
-			_captured.append({"kind": "shape", "pos": ship_position,
-					"vel": _bird_vel[_bird_vel.size() - 1],
-					"counter": _bird_counter[_bird_counter.size() - 1],
-					"type": DEATH_BURST_TYPE, "owner": owner_id})
+		_push_bird(ship_position,
+				ship_velocity * 0.1 + Vector2(sin(angle), cos(angle)) * speed,
+				randi() % DEATH_BURST_SHAPES, DEATH_BURST_TYPE, owner_id,
+				DEATH_BURST_CAP)
 	queue_redraw()
 
 ## FUN_00408f10 generic bird emitter: type, owner and the (rand(255) -
@@ -471,6 +513,8 @@ func _emit_birds(
 		owner_id: int,
 		jitter_scale: float
 	) -> void:
+	if visual_only:
+		return
 	for _i in range(count):
 		if _bird_pos.size() >= MAX_BIRDS:
 			return
@@ -478,11 +522,8 @@ func _emit_birds(
 				* UNIT_TO_PX_PER_SECOND
 		var vy := float(randi() % 256 - randi() % 256) * jitter_scale \
 				* UNIT_TO_PX_PER_SECOND
-		_bird_pos.append(at_position)
-		_bird_vel.append(Vector2(vx, vy))
-		_bird_counter.append(randi() % 256)
-		_bird_type.append(bird_type)
-		_bird_owner.append(owner_id)
+		_push_bird(at_position, Vector2(vx, vy), randi() % 256, bird_type,
+				owner_id)
 	queue_redraw()
 
 ## FUN_00408f10 with type 0x14: dust emitted by the death burst when it hits
@@ -490,6 +531,8 @@ func _emit_birds(
 ## (0x408f44-0x408f8e) once per call; after 15 failed checks nothing is
 ## emitted.
 func _emit_dust(at_position: Vector2, count: int, owner_id: int = 0) -> void:
+	if visual_only:
+		return
 	var spot: Variant = _spot_search(at_position)
 	if spot == null:
 		return
@@ -498,6 +541,8 @@ func _emit_dust(at_position: Vector2, count: int, owner_id: int = 0) -> void:
 ## FUN_00408f10 type 0x14 from outside the pool (reactive material: 30 dust
 ## puffs for every bullet that hits 0x84).
 func emit_dust_puffs(at_position: Vector2, count: int) -> void:
+	if visual_only:
+		return
 	_emit_dust(at_position, count)
 
 ## FUN_00408f10 spot search (0x408f44-0x408f8e, repeated identically for type
@@ -538,39 +583,39 @@ static func spot_search(map: LevelMapService, at_position: Vector2) -> Variant:
 ## random velocity, emitted on a rand(3) == 0 roll (rng & 3, one chance in
 ## four) while the shape flies through open air or water.
 func _emit_sparkle(at_position: Vector2) -> void:
-	if _exhaust_pos.size() >= MAX_PARTICLES:
+	if visual_only or _exhaust_pos.size() >= MAX_PARTICLES:
 		return
 	var vx := float(randi() % 256 - randi() % 256) * SPLASH_SPEED_SCALE \
 			* UNIT_TO_PX_PER_SECOND
 	var vy := float(randi() % 256 - randi() % 256) * SPLASH_SPEED_SCALE \
 			* UNIT_TO_PX_PER_SECOND
-	_exhaust_pos.append(at_position)
-	_exhaust_vel.append(Vector2(vx, vy))
-	_exhaust_type.append(PARTICLE_MAX_TYPE)
-	_exhaust_spent.append(0)
+	_push_exhaust(at_position, Vector2(vx, vy), PARTICLE_MAX_TYPE, 0)
 
 func _emit_bubble(
 		spot: Vector2,
 		ship_velocity: Vector2,
 		angle_degrees: float
 	) -> void:
-	if _bubble_pos.size() >= MAX_PARTICLES:
+	if visual_only or _bubble_pos.size() >= MAX_PARTICLES:
 		return
 	# Bubbles inherit a tenth of the exhaust velocity (FUN_00401000).
 	var spread := float(randi() % 256 - randi() % 256) * 0.04
 	var quantized := ShipState.quantize_degrees(angle_degrees)
 	var direction := -ShipState.direction_from_degrees(quantized + spread)
-	_bubble_pos.append(spot)
-	_bubble_vel.append((ship_velocity + direction * PARTICLE_SPEED) * BUBBLE_SPEED_SCALE)
+	_push_bubble(spot, (ship_velocity + direction * PARTICLE_SPEED) * BUBBLE_SPEED_SCALE)
 
 ## FUN_00409820 with mode 0x13: water droplets (splash pixels). Each one starts
 ## with (rand(255)-rand(255))/1024 units/tick on both axes (max ~±18 px/s).
 func emit_splash(water_position: Vector2, count: int) -> void:
+	if visual_only:
+		return
 	_emit_water_particles(water_position, count)
 
 ## FUN_00409820 with any other mode (0x12): bubble pops. The original creates
 ## bird records of type 0x12 that fall and die on the first non-empty map cell.
 func _emit_pops(water_position: Vector2, count: int) -> void:
+	if visual_only:
+		return
 	for _i in range(count):
 		if _bird_pos.size() >= MAX_BIRDS:
 			return
@@ -578,11 +623,7 @@ func _emit_pops(water_position: Vector2, count: int) -> void:
 				* UNIT_TO_PX_PER_SECOND
 		var vy := float(randi() % 256 - randi() % 256) * SPLASH_SPEED_SCALE \
 				* UNIT_TO_PX_PER_SECOND
-		_bird_pos.append(water_position)
-		_bird_vel.append(Vector2(vx, vy))
-		_bird_counter.append(randi() % 256)
-		_bird_type.append(BIRD_POP)
-		_bird_owner.append(0)
+		_push_bird(water_position, Vector2(vx, vy), randi() % 256, BIRD_POP, 0)
 	queue_redraw()
 
 ## FUN_0040b820 water branch: while the "in water" timer (0x43be38) is still
@@ -590,21 +631,19 @@ func _emit_pops(water_position: Vector2, count: int) -> void:
 ## of the ship on both axes, vx = 0, vy = -rand(31) * 0.01 units/tick (up to
 ## 22 px/s upward). The caller rolls the timer/128 probability.
 func emit_water_trail(ship_position: Vector2) -> void:
-	if _bird_pos.size() >= MAX_BIRDS:
+	if visual_only or _bird_pos.size() >= MAX_BIRDS:
 		return
 	var spot := ship_position + Vector2(
 		float(randi() % 8 - randi() % 8),
 		float(randi() % 8 - randi() % 8)
 	)
 	var vy := -float(randi() % 32) * 0.01 * UNIT_TO_PX_PER_SECOND
-	_bird_pos.append(spot)
-	_bird_vel.append(Vector2(0.0, vy))
-	_bird_counter.append(0)
-	_bird_type.append(BIRD_POP)
-	_bird_owner.append(0)
+	_push_bird(spot, Vector2(0.0, vy), 0, BIRD_POP, 0)
 	queue_redraw()
 
 func _emit_water_particles(world_position: Vector2, count: int) -> void:
+	if visual_only:
+		return
 	for _i in range(count):
 		if _bubble_pos.size() >= MAX_PARTICLES:
 			return
@@ -612,8 +651,7 @@ func _emit_water_particles(world_position: Vector2, count: int) -> void:
 				* UNIT_TO_PX_PER_SECOND
 		var vy := float(randi() % 256 - randi() % 256) * SPLASH_SPEED_SCALE \
 				* UNIT_TO_PX_PER_SECOND
-		_bubble_pos.append(world_position)
-		_bubble_vel.append(Vector2(vx, vy))
+		_push_bubble(world_position, Vector2(vx, vy))
 	queue_redraw()
 
 ## FUN_00406400. Positions stay float in the pool (fstp [esi-0x10]/[esi-0xc]);
@@ -651,7 +689,9 @@ func _update_exhaust(delta: float) -> void:
 
 		if code == LevelMapService.CODE_WATER:
 			# FUN_00409820(x, y, 2, 0x13): the puff turns into two droplets.
-			_emit_water_particles(next, 2)
+			# On the guest the droplets arrive from the host as bubble records.
+			if not visual_only:
+				_emit_water_particles(next, 2)
 			_remove_exhaust(i)
 			continue
 
@@ -819,9 +859,6 @@ func _update_birds(delta: float) -> void:
 					if visual_only:
 						_remove_bird(i)
 						continue
-					if net_capture:
-						_captured.append({"kind": "dust", "pos": old_pos,
-								"count": SHAPE_TERRAIN_DUST, "owner": 0})
 					_emit_dust(old_pos, SHAPE_TERRAIN_DUST)
 					if _bird_counter[i] == SHAPE_SPLIT_ID:
 						EventBus.play_sfx_requested.emit("shipHit2", old_pos)
@@ -845,9 +882,6 @@ func _update_birds(delta: float) -> void:
 					ship.apply_damage(
 						SHAPE_SHIP_DAMAGE, velocity * SHAPE_SHIP_PUSH_FRACTION, 0
 					)
-					if net_capture:
-						_captured.append({"kind": "dust", "pos": old_pos,
-								"count": SHAPE_SHIP_DUST, "owner": 0})
 					_emit_dust(old_pos, SHAPE_SHIP_DUST)
 					if level_map != null \
 							and level_map.code_at(
@@ -874,6 +908,8 @@ func _update_birds(delta: float) -> void:
 ## 0x5dc (1500) and is re-checked before each of the four spawns.
 func _spawn_shape_split(old_pos: Vector2, parent_velocity: Vector2,
 		owner_id: int) -> void:
+	if visual_only:
+		return
 	for _i in range(SHAPE_SPLIT_COUNT):
 		if _bird_pos.size() >= MAX_BIRDS:
 			continue
@@ -884,18 +920,10 @@ func _spawn_shape_split(old_pos: Vector2, parent_velocity: Vector2,
 		var shape := randi() & 7
 		while shape > SHAPE_SPLIT_SHAPES:
 			shape = randi() & 7
-		_bird_pos.append(Vector2(old_pos.x, old_pos.x))
-		_bird_vel.append(Vector2(
+		_push_bird(Vector2(old_pos.x, old_pos.x), Vector2(
 			parent_velocity.x * SHAPE_SPLIT_VELOCITY_FRACTION + jitter_x,
 			parent_velocity.y * SHAPE_SPLIT_VELOCITY_FRACTION + jitter_y
-		))
-		_bird_counter.append(shape)
-		_bird_type.append(BIRD_SHAPE)
-		_bird_owner.append(owner_id)
-		if net_capture:
-			_captured.append({"kind": "shape", "pos": _bird_pos[_bird_pos.size() - 1],
-					"vel": _bird_vel[_bird_vel.size() - 1], "counter": shape,
-					"type": BIRD_SHAPE, "owner": owner_id})
+		), shape, BIRD_SHAPE, owner_id)
 
 func _remove_exhaust(index: int) -> void:
 	_exhaust_pos.remove_at(index)
@@ -953,44 +981,8 @@ func bubble_positions() -> PackedVector2Array:
 func bubble_velocities() -> PackedVector2Array:
 	return _bubble_vel
 
-## Host: every exhaust entry currently alive as [positions, velocities, types].
-func exhaust_snapshot() -> Dictionary:
-	return {"pos": _exhaust_pos.duplicate(), "vel": _exhaust_vel.duplicate(),
-			"type": _exhaust_type.duplicate()}
-
-## Host: alignment signature of the current bird pool (type, counter, owner,
-## rounded position) used by MatchNetwork to find which entries an event just
-## added, even when parts of the pool were already pruned by the 1500 cap.
-func bird_signature(i: int) -> int:
-	return hash([_bird_type[i], _bird_counter[i], _bird_owner[i],
-			snappedf(_bird_pos[i].x, 0.125), snappedf(_bird_pos[i].y, 0.125)])
-
 func bird_size() -> int:
 	return _bird_pos.size()
-
-func exhaust_size() -> int:
-	return _exhaust_pos.size()
-
-func bird_entry(i: int) -> Dictionary:
-	return {"pos": _bird_pos[i], "vel": _bird_vel[i],
-			"counter": _bird_counter[i], "type": _bird_type[i],
-			"owner": _bird_owner[i]}
-
-## Guest: removes the bird entries with the given signature (the ones an
-## EVENT replaced on the host, e.g. a shape that hit terrain).
-func remove_birds_where(types: PackedInt32Array, pos: PackedVector2Array) -> void:
-	for k in range(types.size()):
-		var best := -1
-		var best_dist := 0.0625
-		for i in range(_bird_pos.size()):
-			if _bird_type[i] != types[k]:
-				continue
-			var dist := _bird_pos[i].distance_to(pos[k])
-			if dist < best_dist:
-				best_dist = dist
-				best = i
-		if best >= 0:
-			_remove_bird(best)
 
 func clear() -> void:
 	_exhaust_pos.clear()

@@ -6,16 +6,19 @@ extends Node
 ## Host: authority. It runs the same simulation as offline (ships read a
 ## RemoteInputSource for player 2 fed by INPUT packets), waits for the guest's
 ## READY before unpausing the frozen arena, then sends a binary SNAPSHOT every
-## physics frame (60 Hz) plus one EVENT packet per frame with the one-shot
-## sounds/effects/particle requests/shapes collected from EventBus and from
-## the ParticlePool capture log. At the end of the match it sends MATCH_RESULT.
+## physics frame (60 Hz) plus EVENT packets: the one-shot sounds/explosion
+## flashes/ship events collected from EventBus and every particle spawned in
+## the ParticlePool (EV_PARTICLES, with its final values, chunked), so the
+## guest never rolls its own random particles. At the end of the match it
+## sends MATCH_RESULT.
 ##
 ## Guest: both ships are replicas driven by the interpolated snapshot stream
 ## (~33 ms delay, direct snap on respawn/teleport), the local player's input
 ## (p1_* bindings) is sent as 1-byte INPUT masks every physics frame, the
 ## projectiles are extrapolated replicas reconciled by net id, and the EVENTs
-## are replayed on EventBus / the visual-only ParticlePool. MATCH_RESULT is
-## re-emitted as EventBus.match_finished, the single end-of-match path.
+## are replayed on EventBus / appended to the visual-only ParticlePool.
+## MATCH_RESULT is re-emitted as EventBus.match_finished, the single
+## end-of-match path.
 
 signal ready_timeout
 
@@ -24,20 +27,25 @@ const INTERP_DELAY_MS: int = 33
 const STALE_MS: int = 250
 const SNAP_DISTANCE: float = 48.0
 const MAX_BUFFER: int = 32
+## Records per EV_PARTICLES packet (worst case 20 B each -> ~10 KiB, well
+## under the server's 64 KiB message limit; a single frame can capture more
+## than one packet's worth when the pools are full).
+const PARTICLE_BATCH: int = 512
 
-## EVENT record types (one EVENT payload is a sequence of records).
+## EVENT record types (one EVENT payload is a sequence of records). Kinds 3..6
+## replaced the old particle request events (SHRAPNEL/FRAG_BURST/HIT_PUFFS/
+## DUST_PUFFS/SPLASH/BOOST/SHAPES): host and guest must run the same build.
 const EV_SFX: int = 1
 const EV_EXPLOSION: int = 2
-const EV_SHRAPNEL: int = 3
-const EV_FRAG_BURST: int = 4
-const EV_HIT_PUFFS: int = 5
-const EV_DUST_PUFFS: int = 6
-const EV_SPLASH: int = 7
-const EV_BOOST: int = 8
-const EV_SHAPES: int = 9
-const EV_SHIP_DESTROYED: int = 10
-const EV_SHIP_SPAWNED: int = 11
-const EV_PROJECTILE: int = 12
+const EV_PARTICLES: int = 3
+const EV_SHIP_DESTROYED: int = 4
+const EV_SHIP_SPAWNED: int = 5
+const EV_PROJECTILE: int = 6
+
+## EV_PARTICLES entry tags.
+const PT_EXHAUST: int = 0
+const PT_BIRD: int = 1
+const PT_BUBBLE: int = 2
 
 var arena: ArenaController = null
 var net: Node = null
@@ -82,12 +90,6 @@ func _ready() -> void:
 		net.peer_ready.connect(_on_peer_ready)
 		EventBus.play_sfx_requested.connect(_on_ev_sfx)
 		EventBus.explosion_occurred.connect(_on_ev_explosion)
-		EventBus.shrapnel_requested.connect(_on_ev_shrapnel)
-		EventBus.frag_burst_requested.connect(_on_ev_frag_burst)
-		EventBus.hit_puffs_requested.connect(_on_ev_hit_puffs)
-		EventBus.dust_puffs_requested.connect(_on_ev_dust_puffs)
-		EventBus.splash_requested.connect(_on_ev_splash)
-		EventBus.boost_requested.connect(_on_ev_boost)
 		EventBus.ship_destroyed.connect(_on_ev_ship_destroyed)
 		EventBus.ship_spawned.connect(_on_ev_ship_spawned)
 		EventBus.projectile_fired.connect(_on_ev_projectile_fired)
@@ -99,9 +101,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	if is_host:
-		for method in ["_on_ev_sfx", "_on_ev_explosion", "_on_ev_shrapnel",
-				"_on_ev_frag_burst", "_on_ev_hit_puffs", "_on_ev_dust_puffs",
-				"_on_ev_splash", "_on_ev_boost", "_on_ev_ship_destroyed",
+		for method in ["_on_ev_sfx", "_on_ev_explosion", "_on_ev_ship_destroyed",
 				"_on_ev_ship_spawned", "_on_ev_projectile_fired",
 				"_on_ev_match_finished"]:
 			var sig := _bus_signal_for(method)
@@ -124,18 +124,6 @@ func _bus_signal_for(method: String) -> Signal:
 			return EventBus.play_sfx_requested
 		"_on_ev_explosion":
 			return EventBus.explosion_occurred
-		"_on_ev_shrapnel":
-			return EventBus.shrapnel_requested
-		"_on_ev_frag_burst":
-			return EventBus.frag_burst_requested
-		"_on_ev_hit_puffs":
-			return EventBus.hit_puffs_requested
-		"_on_ev_dust_puffs":
-			return EventBus.dust_puffs_requested
-		"_on_ev_splash":
-			return EventBus.splash_requested
-		"_on_ev_boost":
-			return EventBus.boost_requested
 		"_on_ev_ship_destroyed":
 			return EventBus.ship_destroyed
 		"_on_ev_ship_spawned":
@@ -163,9 +151,14 @@ func _process(_delta: float) -> void:
 
 func _physics_process(_delta: float) -> void:
 	if is_host:
-		if not _started or _finished or arena == null or _channel == null:
+		if arena == null:
 			return
-		if not _channel.is_open():
+		if not _started or _finished or _channel == null or not _channel.is_open():
+			# Not replicating (frozen, match over, channel closed): the pool
+			# may still spawn, so drop its capture log instead of letting it
+			# grow with nothing to send it to.
+			if arena.particle_pool != null:
+				arena.particle_pool.drain_captured()
 			return
 		_tick += 1
 		_flush_events()
@@ -234,50 +227,6 @@ func _on_ev_explosion(position: Vector2, radius: float) -> void:
 	_ev_pos2(EV_EXPLOSION, position)
 	_ev_buf.put_float(radius)
 
-func _on_ev_shrapnel(position: Vector2, count: int, base_velocity: Vector2) -> void:
-	if not is_host or not _started or _finished or _emitting_replay:
-		return
-	_ev_pos2(EV_SHRAPNEL, position)
-	_ev_buf.put_u16(clampi(count, 0, 65535))
-	_ev_buf.put_float(base_velocity.x)
-	_ev_buf.put_float(base_velocity.y)
-
-func _on_ev_frag_burst(position: Vector2, base_velocity: Vector2) -> void:
-	if not is_host or not _started or _finished or _emitting_replay:
-		return
-	_ev_pos2(EV_FRAG_BURST, position)
-	_ev_buf.put_float(base_velocity.x)
-	_ev_buf.put_float(base_velocity.y)
-
-func _on_ev_hit_puffs(position: Vector2, count: int, owner_id: int) -> void:
-	if not is_host or not _started or _finished or _emitting_replay:
-		return
-	_ev_pos2(EV_HIT_PUFFS, position)
-	_ev_buf.put_u16(clampi(count, 0, 65535))
-	_ev_buf.put_u8(owner_id & 0xFF)
-
-func _on_ev_dust_puffs(position: Vector2, count: int) -> void:
-	if not is_host or not _started or _finished or _emitting_replay:
-		return
-	_ev_pos2(EV_DUST_PUFFS, position)
-	_ev_buf.put_u16(clampi(count, 0, 65535))
-
-func _on_ev_splash(position: Vector2, count: int) -> void:
-	if not is_host or not _started or _finished or _emitting_replay:
-		return
-	_ev_pos2(EV_SPLASH, position)
-	_ev_buf.put_u16(clampi(count, 0, 65535))
-
-func _on_ev_boost(position: Vector2, ship_velocity: Vector2,
-		angle_degrees: float, owner_id: int) -> void:
-	if not is_host or not _started or _finished or _emitting_replay:
-		return
-	_ev_pos2(EV_BOOST, position)
-	_ev_buf.put_float(ship_velocity.x)
-	_ev_buf.put_float(ship_velocity.y)
-	_ev_buf.put_float(angle_degrees)
-	_ev_buf.put_u8(owner_id & 0xFF)
-
 func _on_ev_ship_destroyed(player_id: int, killer_id: int) -> void:
 	if not is_host or not _started or _finished or _emitting_replay:
 		return
@@ -332,34 +281,67 @@ func _on_ev_match_finished(result: Dictionary) -> void:
 	if net != null and is_instance_valid(net):
 		net.send_match_result(result)
 
-## Encodes the shapes/dust captured by the particle pool during this frame
-## and sends the accumulated EVENT payload (one packet per frame when needed).
+## Encodes the particles the host pool appended during this frame as one or
+## more EV_PARTICLES packets (PARTICLE_BATCH records each) and sends the
+## accumulated EVENT payload. Public so tests can flush on demand.
 func _flush_events() -> void:
+	var captured: Array = []
 	if arena != null and arena.particle_pool != null:
-		var captured: Array = arena.particle_pool.drain_captured()
-		var shapes: Array = []
-		for cap in captured:
-			if String(cap.get("kind", "")) == "shape":
-				shapes.append(cap)
-			else:
-				_on_ev_dust_puffs(cap["pos"], int(cap["count"]))
-		if not shapes.is_empty():
-			_ev_open(EV_SHAPES)
-			_ev_buf.put_u16(clampi(shapes.size(), 0, 65535))
-			for cap in shapes:
-				var pos: Vector2 = cap["pos"]
-				var vel: Vector2 = cap["vel"]
-				_ev_buf.put_float(pos.x)
-				_ev_buf.put_float(pos.y)
-				_ev_buf.put_float(vel.x)
-				_ev_buf.put_float(vel.y)
-				_ev_buf.put_u8(int(cap["counter"]) & 0xFF)
-				_ev_buf.put_u8(int(cap["type"]) & 0xFF)
-				_ev_buf.put_u8(int(cap["owner"]) & 0xFF)
+		captured = arena.particle_pool.drain_captured()
+	if _channel == null:
+		_ev_buf = StreamPeerBuffer.new()
+		return
+	if not captured.is_empty():
+		var start := 0
+		while start < captured.size():
+			var count := mini(PARTICLE_BATCH, captured.size() - start)
+			_ev_open(EV_PARTICLES)
+			_ev_buf.put_u16(count)
+			for i in range(start, start + count):
+				_encode_particle(captured[i])
+			_send_event_buffer()
+			start += count
+	_send_event_buffer()
+
+func _send_event_buffer() -> void:
 	var payload := _ev_buf.data_array
 	_ev_buf = StreamPeerBuffer.new()
 	if payload.size() > 0 and _channel != null:
 		_channel.send(NetChannel.Opcode.EVENT, payload)
+
+## EV_PARTICLES record: 1-byte tag + fields. All floats are f32 (Vector2 is
+## 32-bit), so the guest gets bit-identical values.
+func _encode_particle(rec: Dictionary) -> void:
+	match String(rec.get("kind", "")):
+		"exhaust":
+			var pos: Vector2 = rec["pos"]
+			var vel: Vector2 = rec["vel"]
+			_ev_buf.put_u8(PT_EXHAUST)
+			_ev_buf.put_float(pos.x)
+			_ev_buf.put_float(pos.y)
+			_ev_buf.put_float(vel.x)
+			_ev_buf.put_float(vel.y)
+			_ev_buf.put_u16(int(rec["type"]) & 0xFFFF)
+			_ev_buf.put_u8(int(rec["spent"]) & 0xFF)
+		"bird":
+			var pos: Vector2 = rec["pos"]
+			var vel: Vector2 = rec["vel"]
+			_ev_buf.put_u8(PT_BIRD)
+			_ev_buf.put_float(pos.x)
+			_ev_buf.put_float(pos.y)
+			_ev_buf.put_float(vel.x)
+			_ev_buf.put_float(vel.y)
+			_ev_buf.put_u8(int(rec["counter"]) & 0xFF)
+			_ev_buf.put_u8(int(rec["type"]) & 0xFF)
+			_ev_buf.put_u8(int(rec["owner"]) & 0xFF)
+		"bubble":
+			var pos: Vector2 = rec["pos"]
+			var vel: Vector2 = rec["vel"]
+			_ev_buf.put_u8(PT_BUBBLE)
+			_ev_buf.put_float(pos.x)
+			_ev_buf.put_float(pos.y)
+			_ev_buf.put_float(vel.x)
+			_ev_buf.put_float(vel.y)
 
 # --- Host: snapshot encoding -------------------------------------------------
 
@@ -694,52 +676,12 @@ func _replay_events(data: PackedByteArray) -> void:
 				var pos := Vector2(buf.get_float(), buf.get_float())
 				var radius := buf.get_float()
 				EventBus.explosion_occurred.emit(pos, radius)
-			EV_SHRAPNEL:
-				var pos := Vector2(buf.get_float(), buf.get_float())
-				var count := buf.get_u16()
-				var base := Vector2(buf.get_float(), buf.get_float())
-				EventBus.shrapnel_requested.emit(pos, count, base)
-			EV_FRAG_BURST:
-				var pos := Vector2(buf.get_float(), buf.get_float())
-				var base := Vector2(buf.get_float(), buf.get_float())
-				EventBus.frag_burst_requested.emit(pos, base)
-			EV_HIT_PUFFS:
-				var pos := Vector2(buf.get_float(), buf.get_float())
-				var count := buf.get_u16()
-				var owner_id := buf.get_u8()
-				EventBus.hit_puffs_requested.emit(pos, count, owner_id)
-			EV_DUST_PUFFS:
-				var pos := Vector2(buf.get_float(), buf.get_float())
-				var count := buf.get_u16()
-				EventBus.dust_puffs_requested.emit(pos, count)
-			EV_SPLASH:
-				var pos := Vector2(buf.get_float(), buf.get_float())
-				var count := buf.get_u16()
-				EventBus.splash_requested.emit(pos, count)
-			EV_BOOST:
-				var pos := Vector2(buf.get_float(), buf.get_float())
-				var ship_vel := Vector2(buf.get_float(), buf.get_float())
-				var angle := buf.get_float()
-				var owner_id := buf.get_u8()
-				EventBus.boost_requested.emit(pos, ship_vel, angle, owner_id)
-			EV_SHAPES:
-				var count := buf.get_u16()
-				var positions := PackedVector2Array()
-				var velocities := PackedVector2Array()
-				var counters := PackedInt32Array()
-				var types := PackedInt32Array()
-				var owners := PackedInt32Array()
-				for _i in range(count):
-					if buf.get_available_bytes() < 23:
-						break
-					positions.append(Vector2(buf.get_float(), buf.get_float()))
-					velocities.append(Vector2(buf.get_float(), buf.get_float()))
-					counters.append(buf.get_u8())
-					types.append(buf.get_u8())
-					owners.append(buf.get_u8())
-				if arena != null and arena.particle_pool != null:
-					arena.particle_pool.add_bird_replica(
-						positions, velocities, counters, types, owners)
+			EV_PARTICLES:
+				var records: Variant = _decode_particles(buf)
+				if records == null:
+					return
+				if arena != null and arena.particle_pool != null and not records.is_empty():
+					arena.particle_pool.add_replica_particles(records)
 			EV_SHIP_DESTROYED:
 				var player_id := buf.get_u8()
 				var killer_id := buf.get_u8()
@@ -763,3 +705,45 @@ func _replay_events(data: PackedByteArray) -> void:
 					_reconcile_projectiles([entry], float(Time.get_ticks_msec()))
 			_:
 				return
+
+## Decodes one EV_PARTICLES batch into a local record list. All-or-nothing:
+## a truncated record, a bad count or an unknown tag returns null so the
+## caller drops the whole batch without appending anything. Record layout:
+## tag u8 then exhaust: pos(2f) vel(2f) type u16 spent u8 (19 B);
+## bird: pos(2f) vel(2f) counter u8 type u8 owner u8 (19 B);
+## bubble: pos(2f) vel(2f) (16 B).
+func _decode_particles(buf: StreamPeerBuffer) -> Variant:
+	if buf.get_available_bytes() < 2:
+		return null
+	var count := buf.get_u16()
+	var out: Array = []
+	for _i in range(count):
+		if buf.get_available_bytes() < 1:
+			return null
+		var tag := buf.get_u8()
+		if tag == PT_EXHAUST or tag == PT_BIRD:
+			if buf.get_available_bytes() < 19:
+				return null
+			var pos := Vector2(buf.get_float(), buf.get_float())
+			var vel := Vector2(buf.get_float(), buf.get_float())
+			if tag == PT_EXHAUST:
+				var particle_type := buf.get_u16()
+				var spent := buf.get_u8()
+				out.append({"kind": "exhaust", "pos": pos, "vel": vel,
+						"type": particle_type, "spent": spent})
+			else:
+				var counter := buf.get_u8()
+				var bird_type := buf.get_u8()
+				var owner_id := buf.get_u8()
+				out.append({"kind": "bird", "pos": pos, "vel": vel,
+						"counter": counter, "type": bird_type,
+						"owner": owner_id})
+		elif tag == PT_BUBBLE:
+			if buf.get_available_bytes() < 16:
+				return null
+			var pos := Vector2(buf.get_float(), buf.get_float())
+			var vel := Vector2(buf.get_float(), buf.get_float())
+			out.append({"kind": "bubble", "pos": pos, "vel": vel})
+		else:
+			return null
+	return out

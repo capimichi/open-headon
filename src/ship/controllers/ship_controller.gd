@@ -140,12 +140,12 @@ var input_source: InputSource = null
 ## Mask latched once per simulation tick (see _sample_input).
 var _tick_mask: int = 0
 ## True while the ship is thrusting (input or out-of-control engine): drives
-## the exhaust emission and is replicated to the guest for the visual flame.
+## the exhaust emission on the host (the puffs reach the guest through
+## EV_PARTICLES) and is replicated in the snapshot.
 var thrusting: bool = false
 ## Guest replica (online match): the ship is a pure view driven by MatchNetwork
-## snapshots. _physics_process runs no simulation and emits no HUD/death
-## signals; the only side effect left is the visual exhaust driven by
-## `thrusting` (host snapshot bit).
+## snapshots. _physics_process runs no simulation, emits no HUD/death signals
+## and spawns no particles.
 var replica: bool = false
 ## Snapshot field: true while the ship should draw the hit flash (the host's
 ## view.play_hit_effect() flash never happens here).
@@ -248,19 +248,9 @@ func _physics_process(delta: float) -> void:
 
 	_emit_hud_updates()
 
-## Guest replica frame: no input, no kinematics, no signals. Only the visual
-## exhaust: the same FUN_00401000 emission while the host's snapshot says the
-## ship is thrusting, in the air, out of fuel.
+## Guest replica frame: no input, no kinematics, no signals, no emission.
 func _replica_physics(_delta: float) -> void:
 	_update_weapon_label()
-	if particle_pool != null and thrusting and not state.is_docked \
-			and state.is_alive and state.fuel > 0:
-		var thrust_amount := 1.0
-		if absf(out_of_control) > OUT_OF_CONTROL_ACTIVE:
-			thrust_amount += ShipPhysicsService.OUT_OF_CONTROL_THRUST
-		particle_pool.emit_thrust(
-			position, state.velocity, state.angle_degrees, thrust_amount
-		)
 
 ## Applies one host snapshot to a replica. `d` is the decoded per-ship
 ## dictionary of MatchNetwork (all floats already interpolated).
