@@ -22,10 +22,18 @@ const SPLIT_HORIZONTAL := "horizontal"
 @export var split: String = SPLIT_VERTICAL
 @export var player_count: int = 2
 @export var war_mode: bool = true
+## True when the main menu MODE choice is MULTIPLAYER (online WAR 1v1): the
+## match starts from the online screens instead of the level select.
+@export var multiplayer: bool = false
 @export var dual_head: bool = false
 @export var music_enabled: bool = false
 @export var player_names: Array[String] = ["Player1", "Player2"]
 @export var high_scores: HighScores = HighScores.defaults()
+## Relay server of online multiplayer matches. ws:// for local/LAN servers,
+## wss:// required when the Web client is served from an https page.
+@export var online_server: String = DEFAULT_ONLINE_SERVER
+
+const DEFAULT_ONLINE_SERVER := "ws://127.0.0.1:8787"
 
 static func defaults() -> GameConfig:
 	var cfg := GameConfig.new()
@@ -92,11 +100,25 @@ func _rules() -> Dictionary:
 		"version": func(v): return int(v) == VERSION,
 		"split": func(v): return v == SPLIT_VERTICAL or v == SPLIT_HORIZONTAL,
 		"player_count": func(v): return int(v) == 1 or int(v) == 2,
+		"multiplayer": func(v): return typeof(v) == TYPE_BOOL,
 		"player_names": _player_names_rule,
+		"online_server": _online_server_rule,
 	}
 
 func _fixed_arrays() -> Dictionary:
 	return {"players": 2, "player_names": 2}
+
+static func _online_server_rule(value: Variant) -> bool:
+	if typeof(value) != TYPE_STRING:
+		return false
+	var s := String(value)
+	if s.contains(" ") or s.contains("\t") or s.contains("\n"):
+		return false
+	if s.begins_with("ws://"):
+		return s.length() > "ws://".length()
+	if s.begins_with("wss://"):
+		return s.length() > "wss://".length()
+	return false
 
 func _player_names_rule(value: Variant) -> bool:
 	if not (value is Array) or (value as Array).size() != 2:

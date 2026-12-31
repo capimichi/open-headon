@@ -48,7 +48,7 @@ costruita sulla riflessione di Godot (`get_property_list`).
 
 | classe | file | campi JSON | regole |
 |---|---|---|---|
-| `GameConfig` | `game_config.gd` | `version` (1), `players` (2), `split` (`"vertical"`/`"horizontal"`), `player_count` (1 o 2), `war_mode`, `dual_head`, `music_enabled`, `player_names` (2 stringhe ≤ 16), `high_scores` | `version == 1`; `dual_head` e `music_enabled` forzati a `false` |
+| `GameConfig` | `game_config.gd` | `version` (1), `players` (2), `split` (`"vertical"`/`"horizontal"`), `player_count` (1 o 2), `war_mode`, `multiplayer`, `dual_head`, `music_enabled`, `player_names` (2 stringhe ≤ 16), `high_scores`, `online_server` | `version == 1`; `dual_head` e `music_enabled` forzati a `false`; `online_server` `ws://` o `wss://` con host non vuoto e senza spazi |
 | `PlayerControls` | `player_controls.gd` | `left`, `right`, `thrust`, `gun`, `special` | — |
 | `ControlBinding` | `control_binding.gd` | `keys` (array di `KeySpec`, non vuoto), `joystick` (`JoystickBinding` o `null`) | `keys` non vuoto |
 | `KeySpec` | `key_spec.gd` | `keycode`, `location` (0, 1, 2) | `keycode > 0`; `location ≠ 0` solo per Shift/Ctrl/Alt |
@@ -73,9 +73,11 @@ in `warnings`.
 | `war_mode` | `true` | modalità WAR (con un giocatore si gioca comunque GET, come l'originale) |
 | `dual_head` | `false` | flag DualHead del cfg; **non disponibile**, forzato a `false` |
 | `music_enabled` | `false` | flag musica del cfg; **non disponibile**, forzato a `false` |
+| `multiplayer` | `false` | il menu principale parte con MODE = MULTIPLAYER (flusso online, v. `docs/novita-multiplayer.md`) |
 | `player_names` | `["Player1", "Player2"]` | nomi dei giocatori (massimo 16 caratteri) |
 | `high_scores.get` | 10 voci | classifica GET (1000+ punti); default dai dati decodificati |
 | `high_scores.war` | 10 voci | classifica WAR a 2 giocatori |
+| `online_server` | `"ws://127.0.0.1:8787"` | URL del server relay del multiplayer online (`ws://` in locale/LAN, `wss://` per il Web; host non vuoto, nessuno spazio; senza percorso il client usa `/ws`, l'endpoint del server) |
 
 `dual_head: true` o `music_enabled: true` scritti a mano vengono riportati a
 `false` con un avviso: un file vecchio o modificato non può avviare partite in

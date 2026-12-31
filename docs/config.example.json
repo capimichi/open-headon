@@ -86,7 +86,9 @@
 			}
 		]
 	},
+	"multiplayer": false,
 	"music_enabled": false,
+	"online_server": "ws://127.0.0.1:8787",
 	"player_count": 2,
 	"player_names": [
 		"Player1",
