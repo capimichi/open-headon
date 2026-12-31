@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://d2liveonlinepeer01"]
+
+[ext_resource type="Script" path="res://tools/live_online_peer.gd" id="1_live"]
+
+[node name="LiveOnlinePeer" type="Node"]
+script = ExtResource("1_live")

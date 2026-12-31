@@ -20,3 +20,7 @@ verificato, con gli indirizzi e le costanti usate.
 - [Special armi](decompiled/specials.md) — homing che insegue la nave più vicina (anche lo sparatore) e raffica di 100 proiettili, onda, boost e piuma che spinge.
 - [Foglio sprite e font bitmap](decompiled/sprites-sheet.md) — tabella glifi `0x420170`, blitter `FUN_0040a540`, stella a 8 frame.
 - [Formato del file di configurazione](config-format.md) — `user://head-on.json`, modelli, regole di merge, validatore (schema non decodificato dal binario).
+
+## Novità (non ricavate dal binario)
+
+- [Multiplayer online — note di progetto](novita-multiplayer.md) — WAR 1v1 online: decisioni, architettura, protocollo server/canale/snapshot/eventi, replica del guest, UI e limiti (scelte del port, non fatti del binario).
