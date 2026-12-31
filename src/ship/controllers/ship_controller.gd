@@ -133,6 +133,16 @@ var action_right: String
 var action_gun: String
 var action_special: String
 
+## Where the controls of this ship come from: LocalInputSource offline (or on
+## the guest, read by MatchNetwork), RemoteInputSource for the opponent's ship
+## on the online host. Set before the ship enters the tree, or null for local.
+var input_source: InputSource = null
+## Mask latched once per simulation tick (see _sample_input).
+var _tick_mask: int = 0
+## True while the ship is thrusting (input or out-of-control engine): drives
+## the exhaust emission and is replicated to the guest for the visual flame.
+var thrusting: bool = false
+
 func _ready() -> void:
 	add_to_group("ships")
 	state.player_id = player_id
@@ -155,6 +165,8 @@ func _ready() -> void:
 	action_right = "p%d_right" % player_id
 	action_gun = "p%d_gun" % player_id
 	action_special = "p%d_special" % player_id
+	if input_source == null:
+		input_source = LocalInputSource.for_player(player_id)
 
 	if view:
 		view.set_player_colors(player_primary, player_secondary)
@@ -170,9 +182,11 @@ func setup_level(map: LevelMapService, platforms: Array, initial_position: Vecto
 	spawn_position = initial_position
 
 func _physics_process(delta: float) -> void:
+	_sample_input()
 	player_label_timer = maxi(0, player_label_timer
 			- int(floorf(delta * DT_UNITS_PER_SECOND * 250.0)))
 	if not state.is_alive:
+		thrusting = false
 		state.respawn_timer -= delta
 		if state.respawn_timer <= 0.0:
 			if _can_respawn():
@@ -206,9 +220,10 @@ func _physics_process(delta: float) -> void:
 	# substep: the original calls FUN_00401000 once per 60 Hz frame. While out
 	# of control the thrust amount is input + 2.5 (0x4205f8), so the engine
 	# keeps puffing with no key held.
-	var thrust_amount := 1.0 if ControlsService.is_action_down(action_thrust) else 0.0
+	var thrust_amount := 1.0 if _input_down("thrust") else 0.0
 	if absf(out_of_control) > OUT_OF_CONTROL_ACTIVE:
 		thrust_amount += ShipPhysicsService.OUT_OF_CONTROL_THRUST
+	thrusting = thrust_amount > 0.0
 	if particle_pool != null and not state.is_docked and state.is_alive \
 			and state.fuel > 0 and thrust_amount > 0.0:
 		particle_pool.emit_thrust(
@@ -218,8 +233,8 @@ func _physics_process(delta: float) -> void:
 	_emit_hud_updates()
 
 func _handle_discrete_input(delta: float) -> void:
-	var gun_down := _is_gun_down()
-	var special_down := ControlsService.is_action_down(action_special)
+	var gun_down := _input_down("gun")
+	var special_down := _input_down("special")
 	var special_just := special_down and not _special_prev_down
 	_weapon_switch_cooldown = maxf(0.0, _weapon_switch_cooldown - delta)
 
@@ -240,9 +255,9 @@ func _handle_discrete_input(delta: float) -> void:
 			EventBus.play_sfx_requested.emit("changeWeapon", position)
 		elif weapon_select_mode != 0 and _weapon_switch_cooldown <= 0.0:
 			var direction := 0
-			if ControlsService.is_action_down(action_right):
+			if _input_down("right"):
 				direction += 1
-			if ControlsService.is_action_down(action_left):
+			if _input_down("left"):
 				direction -= 1
 			if direction != 0:
 				if weapon_select_mode == 1:
@@ -283,17 +298,26 @@ func _update_weapon_label() -> void:
 ## (FUN_004085f0 scans the whole keyboard); checking the player's own controls
 ## keeps two-player sessions independent.
 func _any_selection_key_down() -> bool:
-	return ControlsService.is_action_down(action_left) or ControlsService.is_action_down(action_right) \
-		or ControlsService.is_action_down(action_special) or _is_gun_down()
+	return _input_down("left") or _input_down("right") \
+		or _input_down("special") or _input_down("gun")
 
 func _units_to_seconds(units: float) -> float:
 	return units / DT_UNITS_PER_SECOND
+
+## Latches the control state once per physics tick: LocalInputSource reads the
+## live bindings, RemoteInputSource pops one queued tick mask.
+func _sample_input() -> void:
+	_tick_mask = input_source.sample_tick() if input_source != null else 0
+
+## Control state held for the current tick (thrust, left, right, gun, special).
+func _input_down(control: String) -> bool:
+	return ShipInput.has(_tick_mask, control)
 
 ## The bindings come from the Options screen through ControlsService: the gun
 ## can be a plain key (InputMap) or a side-bound modifier (Left Shift/Left Ctrl
 ## for P1, Right Shift for P2, see KeyboardStateService).
 func _is_gun_down() -> bool:
-	return ControlsService.is_action_down(action_gun)
+	return _input_down("gun")
 
 func _sim_step(step: float) -> void:
 	_sim_step_body(step)
@@ -315,7 +339,7 @@ func _sim_step_body(step: float) -> void:
 
 	if state.is_docked:
 		ShipPhysicsService.process_docking(state, step)
-		if ControlsService.is_action_down(action_thrust) and state.fuel > 0:
+		if _input_down("thrust") and state.fuel > 0:
 			state.is_docked = false
 			docking_cooldown = 0.40
 			state.velocity = state.get_thrust_direction() * 10.0
@@ -333,7 +357,7 @@ func _sim_step_body(step: float) -> void:
 	if _is_gun_down() and gun_cooldown <= 0.0:
 		_try_fire_gun()
 
-	var is_thrusting := ControlsService.is_action_down(action_thrust)
+	var is_thrusting := _input_down("thrust")
 
 	# Position uses the velocity built from the previous frame plus thrust.
 	# The out-of-control flag adds 2.5 to the amount and tilts the axis.
@@ -462,9 +486,9 @@ func _spawn_control_sparks() -> void:
 		)
 
 func _handle_rotation_input(step: float) -> void:
-	if ControlsService.is_action_down(action_left):
+	if _input_down("left"):
 		state.rotate_left_continuous(step)
-	elif ControlsService.is_action_down(action_right):
+	elif _input_down("right"):
 		state.rotate_right_continuous(step)
 
 ## Returns the last opaque sprite pixel that hits solid map material, matching
