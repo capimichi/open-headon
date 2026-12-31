@@ -164,3 +164,14 @@ logica GET/WAR da generalizzare da 2 a N.
   fedele resti verificabile con le regressioni attuali;
 - documentare in `docs/decompiled/` **solo** ciò che viene dal binario; le
   scelte nuove vanno in un documento a parte (`docs/novita.md`).
+
+**Stato (2026-12-30):** primo traguardo fatto, WAR 1v1 online su desktop:
+server relay Go (`server/`), trasporto WebSocket, `NetService` + `MatchNetwork`
+(host autoritario con snapshot 60 Hz + eventi, guest che replica e manda solo
+input), schermate online (menu, codice, lobby), campi di configurazione
+`multiplayer` e `online_server`. Scelte e protocollo in
+`docs/novita-multiplayer.md`; test `test_net_match`, `test_net_transport`,
+`test_online_ui`, `test_ship_input` e `go test ./...` in `server/`. Prossimi
+passi: GET online sulla stessa rete, più di 2 giocatori (generalizzare regole
+e selezioni da 2 a N), prova della partita nel browser (serve `wss://`), font
+completo (sottotask qui sopra).
