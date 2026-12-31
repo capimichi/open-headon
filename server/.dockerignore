@@ -1,0 +1,6 @@
+# Solo i sorgenti Go entrano nel contesto di build.
+**/*_test.go
+Dockerfile
+.dockerignore
+docker-compose.yml
+README.md

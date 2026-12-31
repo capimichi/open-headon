@@ -1,0 +1,17 @@
+name: open-headon-server
+
+services:
+  relay:
+    build: .
+    image: open-headon-server:local
+    container_name: open-headon-server
+    restart: unless-stopped
+    ports:
+      - "${HOST_PORT:-8787}:8787"
+    command: ["-addr", ":8787"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8787/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
