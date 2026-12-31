@@ -43,6 +43,22 @@ const PLAYER_BAND_TWO := Rect2i(0, 20, 191, 20)
 const MODE_BAND_WAR := Rect2i(0, 40, 191, 21)
 const MODE_BAND_GET := Rect2i(0, 61, 191, 20)
 
+## MODE choice (online multiplayer is a port addition: the original had only
+## GET and WAR). The value strip holds "MODE: GET!" / "MODE: WAR!" and covers
+## the baked "MODE:" label of mainMenu.png; MULTIPLAYER does not fit in the
+## strip, so the strip is hidden and the whole value "MODE: MULTIPLAYER" is
+## drawn with the bitmap font (scale 2, 16 px tall) centred on the row, over a
+## white backdrop that covers the baked "MODE:" and the strip area.
+enum PlayMode { GET, WAR, MULTIPLAYER }
+const MODE_LABELS: Array[String] = ["GET!", "WAR!", "MULTIPLAYER"]
+const MULTIPLAYER_TEXT := "MODE: MULTIPLAYER"
+## Strip area of the MODE row (same rect as the strip bands at (226, 176));
+## the bitmap text is centred in it: (191 - 176) / 2 -> x = 233, (21 - 16) / 2 -> y = 178.
+const MULTIPLAYER_TEXT_POS := Vector2(226 + 7, 176 + 2)
+const MULTIPLAYER_BACKDROP := Rect2(226, 176, 191, 21)
+const MODE_INK := Color8(0, 0, 0)
+const MODE_SHADOW := Color8(159, 159, 159)
+
 const VALUE_SHEET: Texture2D = preload("res://assets/standard/ui/mainMenu2.png")
 const SPRITE_SHEET: Texture2D = preload("res://assets/standard/combat/sprites.png")
 ## Sprite-sheet frame 16 (row 2, column 0): the two-tone arrow the original
@@ -70,6 +86,14 @@ const INPUT_MAX: float = 110.0
 var selected_index: int = Item.START
 var player_count: int = 2
 var mode: int = MatchRulesService.Mode.WAR
+## Online multiplayer choice (third MODE value). When true the match is online
+## WAR 1v1: player_count is forced to 2 while shown.
+var online_mode: bool = false
+## PLAYER choice to restore when leaving the online flow (null = none saved).
+var _saved_player_count = null
+
+var _mode_text: BitmapText = null
+var _mode_backdrop: ColorRect = null
 
 var _blink: float = BLINK_START
 var _input_delay: float = INPUT_MAX
@@ -88,6 +112,24 @@ func _ready() -> void:
 	cursor_left.texture = marker
 	cursor_right.texture = marker
 	cursor_right.flip_h = true
+	_mode_backdrop = ColorRect.new()
+	_mode_backdrop.name = "MultiplayerBackdrop"
+	_mode_backdrop.color = Color(1, 1, 1, 1)
+	_mode_backdrop.position = MULTIPLAYER_BACKDROP.position
+	_mode_backdrop.size = MULTIPLAYER_BACKDROP.size
+	_mode_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_mode_backdrop.visible = false
+	add_child(_mode_backdrop)
+	_mode_text = BitmapText.new()
+	_mode_text.name = "MultiplayerValue"
+	_mode_text.text = MULTIPLAYER_TEXT
+	_mode_text.position = MULTIPLAYER_TEXT_POS
+	_mode_text.pixel_scale = 2
+	_mode_text.spacing = 1
+	_mode_text.primary_color = MODE_INK
+	_mode_text.secondary_color = MODE_SHADOW
+	_mode_text.visible = false
+	add_child(_mode_text)
 	_update_values()
 	_update_cursor()
 	_update_marker_color()
@@ -115,11 +157,46 @@ func _unhandled_input(event: InputEvent) -> void:
 			exit_requested.emit()
 			get_viewport().set_input_as_handled()
 
-## Game mode actually used by the match: WAR needs a second player.
+## Game mode actually used by the match: WAR needs a second player; the
+## MULTIPLAYER choice plays WAR online.
 func effective_mode() -> int:
+	if online_mode:
+		return MatchRulesService.Mode.WAR
 	if player_count < 2:
 		return MatchRulesService.Mode.GET
 	return mode
+
+## Index of the MODE value shown: 0 GET!, 1 WAR!, 2 MULTIPLAYER.
+func play_mode() -> int:
+	if online_mode:
+		return PlayMode.MULTIPLAYER
+	if player_count > 1 and mode == MatchRulesService.Mode.WAR:
+		return PlayMode.WAR
+	return PlayMode.GET
+
+## Sets the menu from the saved configuration: MODE MULTIPLAYER restores the
+## player_count chosen before entering the online flow.
+func configure(player_count_value: int, mode_value: int, multiplayer_value: bool,
+		saved_player_count = null) -> void:
+	online_mode = multiplayer_value
+	mode = mode_value
+	_saved_player_count = saved_player_count
+	if online_mode:
+		if _saved_player_count == null:
+			_saved_player_count = 2
+		player_count = 2
+	else:
+		player_count = player_count_value
+	# configure() runs before the node enters the tree: _ready() calls
+	# _update_values() once the scene nodes exist.
+	if is_node_ready():
+		_update_values()
+
+## PLAYER choice to restore when MODE leaves MULTIPLAYER.
+func saved_player_count() -> int:
+	if _saved_player_count == null:
+		return player_count
+	return int(_saved_player_count)
 
 ## Move the cursor and restart the marker fade, as the original does.
 func move_selection(direction: int) -> void:
@@ -134,11 +211,14 @@ func activate_selection() -> void:
 	_input_delay = 0.0
 	match selected_index:
 		Item.PLAYER:
-			player_count = 3 - player_count
+			if online_mode:
+				# Online is always two players: flip the saved choice instead.
+				_saved_player_count = 3 - saved_player_count()
+			else:
+				player_count = 3 - player_count
 			_update_values()
 		Item.MODE:
-			mode = (MatchRulesService.Mode.GET if mode == MatchRulesService.Mode.WAR
-					else MatchRulesService.Mode.WAR)
+			cycle_mode()
 			_update_values()
 		Item.OPTIONS:
 			options_requested.emit()
@@ -171,15 +251,54 @@ func marker_positions() -> Array[Vector2]:
 		Vector2(MIRROR_AXIS * 2 - x - MARKER_HALF + 1, y - MARKER_HALF),
 	]
 
+## GET! -> WAR! -> MULTIPLAYER -> GET! (the last step is the port's addition).
+## With one player WAR is not available, so GET! goes straight to MULTIPLAYER.
+func cycle_mode() -> void:
+	match play_mode():
+		PlayMode.GET:
+			if player_count > 1:
+				mode = MatchRulesService.Mode.WAR
+			else:
+				_enter_online()
+		PlayMode.WAR:
+			_enter_online()
+		_:
+			online_mode = false
+			mode = MatchRulesService.Mode.GET
+			# Leave the forced two players and restore the local choice.
+			player_count = saved_player_count()
+	_update_values()
+
+func _enter_online() -> void:
+	# Save the local PLAYER choice before _update_values() forces two players.
+	_saved_player_count = player_count
+	online_mode = true
+	mode = MatchRulesService.Mode.WAR
+
 func _update_values() -> void:
+	if online_mode:
+		player_count = 2
 	var two_players := player_count > 1
 	var player_band := PLAYER_BAND_TWO if two_players else PLAYER_BAND_ONE
 	player_value.texture = _atlas(player_band)
 	player_value.position = PLAYER_VALUE_POS
 	player_value.size = Vector2(player_band.size)
 
-	var war_shown := two_players and mode == MatchRulesService.Mode.WAR
-	var mode_band := MODE_BAND_WAR if war_shown else MODE_BAND_GET
+	var shown := play_mode()
+	if shown == PlayMode.MULTIPLAYER:
+		# The strip is hidden in favour of the bitmap text label.
+		mode_value.visible = false
+		if _mode_backdrop != null:
+			_mode_backdrop.visible = true
+		if _mode_text != null:
+			_mode_text.visible = true
+		return
+	mode_value.visible = true
+	if _mode_backdrop != null:
+		_mode_backdrop.visible = false
+	if _mode_text != null:
+		_mode_text.visible = false
+	var mode_band := MODE_BAND_WAR if shown == PlayMode.WAR else MODE_BAND_GET
 	mode_value.texture = _atlas(mode_band)
 	mode_value.position = MODE_VALUE_POS
 	mode_value.size = Vector2(mode_band.size)

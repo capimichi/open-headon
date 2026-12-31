@@ -101,11 +101,35 @@ func _test_values() -> void:
 	_check(menu.effective_mode() == MatchRulesService.Mode.GET,
 			"one player resolves to GET")
 
+	# MODE cycles GET! -> WAR! -> MULTIPLAYER -> GET! (multiplayer is the
+	# port's third value); with one player WAR is skipped.
 	menu.selected_index = MainMenuController.Item.MODE
-	menu.mode = MatchRulesService.Mode.WAR
 	menu.activate_selection()
-	_check(menu.mode == MatchRulesService.Mode.GET, "MODE toggles to GET")
-	_check(_region(menu.mode_value) == Rect2(0, 61, 191, 20), "GET band is used")
+	_check(menu.online_mode and menu.player_count == 2,
+			"one player, MODE -> MULTIPLAYER forces two players")
+	_check(menu.effective_mode() == MatchRulesService.Mode.WAR, "MULTIPLAYER plays WAR")
+	_check(menu.saved_player_count() == 1, "the one-player choice is saved")
+	_check(not menu.mode_value.visible, "value strip hidden for MULTIPLAYER")
+	_check(menu._mode_text.visible and menu._mode_text.text == MainMenuController.MULTIPLAYER_TEXT and menu._mode_text.text == "MODE: MULTIPLAYER",
+			"bitmap text MULTIPLAYER shown")
+	_check(menu._mode_text.position == MainMenuController.MULTIPLAYER_TEXT_POS,
+			"text sits after the baked MODE: label")
+	_check(_region(menu.player_value) == Rect2(0, 20, 191, 20),
+			"online shows the two-player band")
+	menu.selected_index = MainMenuController.Item.PLAYER
+	menu.activate_selection()
+	_check(menu.player_count == 2, "PLAYER stays 2 while online")
+	_check(menu.saved_player_count() == 2, "PLAYER toggles the saved choice instead")
+	menu.activate_selection()
+	_check(menu.saved_player_count() == 1, "saved choice back to 1")
+	menu.selected_index = MainMenuController.Item.MODE
+	menu.activate_selection()
+	_check(not menu.online_mode and menu.mode == MatchRulesService.Mode.GET,
+			"MULTIPLAYER -> GET")
+	_check(menu.player_count == 1, "leaving MULTIPLAYER restores the saved choice")
+	_check(menu.mode_value.visible and _region(menu.mode_value) == Rect2(0, 61, 191, 20),
+			"GET band back")
+	_check(not menu._mode_text.visible, "MULTIPLAYER text hidden")
 
 	menu.selected_index = MainMenuController.Item.PLAYER
 	menu.activate_selection()
@@ -114,10 +138,18 @@ func _test_values() -> void:
 
 	menu.selected_index = MainMenuController.Item.MODE
 	menu.activate_selection()
-	_check(menu.mode == MatchRulesService.Mode.WAR, "MODE toggles back to WAR")
+	_check(menu.mode == MatchRulesService.Mode.WAR and not menu.online_mode,
+			"MODE toggles back to WAR")
 	_check(_region(menu.mode_value) == Rect2(0, 40, 191, 21), "WAR band is used")
 	_check(menu.effective_mode() == MatchRulesService.Mode.WAR,
 			"two players keep WAR")
+	menu.activate_selection()
+	_check(menu.online_mode and menu.mode == MatchRulesService.Mode.WAR,
+			"two players, MODE -> MULTIPLAYER")
+	_check(menu.saved_player_count() == 2, "two players are the saved choice")
+	menu.activate_selection()
+	_check(not menu.online_mode and menu.mode == MatchRulesService.Mode.GET
+			and menu.player_count == 2, "two players, MULTIPLAYER -> GET")
 
 	menu.queue_free()
 	await get_tree().process_frame
