@@ -165,6 +165,16 @@ logica GET/WAR da generalizzare da 2 a N.
 - documentare in `docs/decompiled/` **solo** ciò che viene dal binario; le
   scelte nuove vanno in un documento a parte (`docs/novita.md`).
 
+**Sottotask in parallelo (utente): font completo.** La tabella glifi del
+binario (`0x420170`, qui `BitmapText.GLYPHS`) copre 80 dei 95 caratteri ASCII
+32..126: `#` `$` `%` `&` `*` `;` `<` `>` `\` `_` `` ` `` `{` `|` `}` `~`
+puntano al blocco vuoto.
+Per le schermate online (codice stanza, lobby) bastano A–Z, a–z, 0–9 e la
+punteggiatura presente, ma per un font completo servono anche i 15 glifi
+mancanti: da recuperare dall'originale (area inserimento nome dei migliori
+punteggi, VM Windows XP / compatibility mode) come foglio PNG + tabella dei
+rettangoli; poi si innestano in `BitmapText`.
+
 **Stato (2026-12-30):** primo traguardo fatto, WAR 1v1 online su desktop:
 server relay Go (`server/`), trasporto WebSocket, `NetService` + `MatchNetwork`
 (host autoritario con snapshot 60 Hz + eventi, guest che replica e manda solo

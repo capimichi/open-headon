@@ -1,7 +1,7 @@
 # Open-HeadOn — Roadmap & Audit
 
-> Snapshot: 2026-12-05. Source of truth for the original game: `~/Downloads/ReverseAnalysis/REPORT.md`
-> and `all-decompiled.c`. Reference binary: `Head-On.exe` (SHA-256 `d05aee21…`, 180224 bytes).
+> Snapshot: 2026-12-05. Source of truth for the original game: `docs/reverse-engineering/REPORT.md`
+> and `docs/reverse-engineering/all-decompiled.c`. Reference binary: `Head-On.exe` (SHA-256 `d05aee21…`, 180224 bytes).
 
 ## Current state
 
@@ -686,6 +686,7 @@ The damage numbers of NOTE point 2 were already verified correct
       disconnect message. Manual two-desktop-instances play-through still to do.
 - [ ] Browser check of the online flow (needs `wss://` in production).
 - [ ] Follow-ups: online GET, more than 2 players, client prediction, full font glyphs.
+
 ## Phase 6 — Polish, QA, release
 
 - [ ] Audio mix, engine loop, stereo/positional policy.
