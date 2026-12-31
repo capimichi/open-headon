@@ -56,6 +56,9 @@ var _score_labels: Dictionary = {}
 var _timer_labels: Dictionary = {}
 var _lives: Dictionary = {1: 4, 2: 4}
 var _scores: Dictionary = {1: 0, 2: 0}
+## Online matches: the single-view bezel shows only the local ship, whatever
+## its player id (host = 1, guest = 2). Maps a ship player_id to its HUD slot.
+var _slot_for_player: Dictionary = {1: 1, 2: 2}
 
 func _ready() -> void:
 	EventBus.ship_shield_changed.connect(_on_shield_changed)
@@ -65,10 +68,16 @@ func _ready() -> void:
 	EventBus.ship_destroyed.connect(_on_ship_destroyed)
 	EventBus.timer_updated.connect(_on_timer_updated)
 
-func configure(layout_name: String, player_count: int, mode: int = MatchRulesService.Mode.GET) -> void:
+func configure(layout_name: String, player_count: int, mode: int = MatchRulesService.Mode.GET,
+		local_player_id: int = 0) -> void:
 	_layout = layout_name if METER_SLOTS.has(layout_name) else "single"
 	_player_count = clampi(player_count, 1, 2)
 	_mode = mode
+	_slot_for_player = {1: 1, 2: 2}
+	if local_player_id > 0 and _layout == "single":
+		# Online: the single bezel slot shows the local ship.
+		_slot_for_player = {local_player_id: 1}
+		_player_count = 1
 	_covers.clear()
 	_lives_labels.clear()
 	_score_labels.clear()
@@ -127,33 +136,61 @@ func configure(layout_name: String, player_count: int, mode: int = MatchRulesSer
 		add_child(timer_label)
 		_timer_labels[p_id] = timer_label
 
+func _slot(p_id: int) -> int:
+	return int(_slot_for_player.get(p_id, 0))
+
 func _on_shield_changed(p_id: int, current: int, max_val: int) -> void:
-	_set_meter(p_id, 0, current, max_val)
+	_set_meter(_slot(p_id), 0, current, max_val)
 
 func _on_fuel_changed(p_id: int, current: int, max_val: int) -> void:
-	_set_meter(p_id, 1, current, max_val)
+	_set_meter(_slot(p_id), 1, current, max_val)
 
 func _on_ammo_changed(p_id: int, weapon_slot: int, current: int) -> void:
 	if weapon_slot == 1:
-		_set_meter(p_id, 2, current, ShipState.MAX_RESOURCE_VALUE)
+		_set_meter(_slot(p_id), 2, current, ShipState.MAX_RESOURCE_VALUE)
 	elif weapon_slot == 2:
-		_set_meter(p_id, 3, current, ShipState.MAX_RESOURCE_VALUE)
+		_set_meter(_slot(p_id), 3, current, ShipState.MAX_RESOURCE_VALUE)
 
 func _on_score_updated(p_id: int, new_score: int) -> void:
-	_scores[p_id] = new_score
-	var label := _score_labels.get(p_id) as Label
+	var slot := _slot(p_id)
+	if slot == 0:
+		return
+	_scores[slot] = new_score
+	var label := _score_labels.get(slot) as Label
 	if label:
 		var text := str(new_score)
 		if label.text != text:
 			label.text = text
 
 func _on_ship_destroyed(victim_id: int, _killer_id: int) -> void:
-	if _mode != MatchRulesService.Mode.WAR or not _lives.has(victim_id):
+	var slot := _slot(victim_id)
+	if _mode != MatchRulesService.Mode.WAR or slot == 0 or not _lives.has(slot):
 		return
-	_lives[victim_id] = maxi(0, int(_lives[victim_id]) - 1)
-	var label := _lives_labels.get(victim_id) as Label
+	_lives[slot] = maxi(0, int(_lives[slot]) - 1)
+	var label := _lives_labels.get(slot) as Label
 	if label:
-		label.text = _lives_text(victim_id)
+		label.text = _lives_text(slot)
+
+## Guest (online replica): all values come from the host snapshot every tick.
+func apply_snapshot_values(player_id: int, shield: int, fuel: int, gun: int,
+		special: int, lives: int, score: int) -> void:
+	var slot := _slot(player_id)
+	if slot == 0:
+		return
+	_set_meter(slot, 0, shield, ShipState.MAX_RESOURCE_VALUE)
+	_set_meter(slot, 1, fuel, ShipState.MAX_RESOURCE_VALUE)
+	_set_meter(slot, 2, gun, ShipState.MAX_RESOURCE_VALUE)
+	_set_meter(slot, 3, special, ShipState.MAX_RESOURCE_VALUE)
+	if _lives.get(slot, -1) != lives:
+		_lives[slot] = lives
+		var lives_label := _lives_labels.get(slot) as Label
+		if lives_label:
+			lives_label.text = _lives_text(slot)
+	if _scores.get(slot, -1) != score:
+		_scores[slot] = score
+		var score_label := _score_labels.get(slot) as Label
+		if score_label:
+			score_label.text = str(score)
 
 func _on_timer_updated(seconds: int, visible: bool) -> void:
 	for p_id in _timer_labels:

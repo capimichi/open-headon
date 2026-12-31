@@ -10,7 +10,10 @@ enum GameState {
 	MATCH_PLAYING = 4,
 	GAME_OVER = 5,
 	OPTIONS = 6,
-	HIGH_SCORES = 7
+	HIGH_SCORES = 7,
+	ONLINE_MENU = 8,
+	ONLINE_CODE = 9,
+	ONLINE_LOBBY = 10
 }
 
 var current_state: GameState = GameState.SPLASH
@@ -19,8 +22,26 @@ var selected_level_id: int = 0
 
 var player_count: int = 2
 var match_mode: int = MatchRulesService.Mode.WAR
+## Main menu MODE choice MULTIPLAYER (online WAR 1v1). While true the level
+## select picks the room level and then opens the online lobby.
+var online_mode: bool = false
+## PLAYER choice saved when entering the online flow.
+var _online_saved_player_count: int = 2
 var last_result: Dictionary = {}
 var last_winner_id: int = 0
+
+## True while an online match is running (host or guest).
+var _online_match: bool = false
+## Message shown on the online menu (error or status from the last step).
+var _online_message: String = ""
+## Guest: the room code being joined (for the code screen).
+var _join_code: String = ""
+## True between the end of an online match and leaving its game over screen.
+var _online_game_over: bool = false
+## Test hook: the host lobby fire only counts the start request instead of
+## launching the arena (the online UI tests stop before the match layer).
+var _online_test_no_match: bool = false
+var _online_start_count: int = 0
 
 var _paused: bool = false
 var _pause_overlay: Control = null
@@ -44,26 +65,51 @@ var _generation_label: Label = null
 var _pending_generator: FractalLevelGenerator = null
 var _generation_failed: bool = false
 
+## Room service (the NetService autoload; tests inject a private instance so
+## two players can run in one process).
+var net: Node = null
+
 @onready var ui_container: Control = $UiLayer/UiContainer
 @onready var world_container: Node2D = $WorldContainer
+var _online_menu_node: OnlineMenuController = null
+var _online_code_node: OnlineCodeController = null
+var _online_lobby_node: OnlineLobbyController = null
 
 func _ready() -> void:
 	print("[Open-HeadOn] Initializing systems...")
 	# The root handles pause/menu input while the tree is paused; only the
 	# gameplay subtree actually stops.
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if net == null:
+		net = get_node("/root/NetService")
 	world_container.process_mode = Node.PROCESS_MODE_PAUSABLE
 	ui_container.process_mode = Node.PROCESS_MODE_ALWAYS
 	var cfg := ConfigService.config
 	if cfg != null:
 		player_count = cfg.player_count
 		match_mode = MatchRulesService.Mode.WAR if cfg.war_mode else MatchRulesService.Mode.GET
+		if cfg.multiplayer:
+			online_mode = true
+			_online_saved_player_count = 2 if cfg.player_count == 2 else 1
 	_setup_event_listeners()
+	_setup_net_listeners()
 	change_state(GameState.SPLASH)
 
 func _setup_event_listeners() -> void:
 	EventBus.game_started.connect(_on_game_started)
 	EventBus.match_finished.connect(_on_match_finished)
+
+func _setup_net_listeners() -> void:
+	net.room_created.connect(_on_room_created)
+	net.room_joined.connect(_on_room_joined)
+	net.peer_joined.connect(_on_peer_joined)
+	net.peer_left.connect(_on_peer_left)
+	net.server_error.connect(_on_net_server_error)
+	net.disconnected.connect(_on_net_disconnected)
+	net.lobby_info_received.connect(_on_lobby_info_received)
+	net.start_match_received.connect(_on_start_match_received)
+	# MATCH_RESULT is handled by the guest's MatchNetwork, which re-emits it
+	# as EventBus.match_finished (single end-of-match path, no double).
 
 func change_state(new_state: GameState) -> void:
 	if _paused and new_state != GameState.MATCH_PLAYING:
@@ -85,6 +131,12 @@ func change_state(new_state: GameState) -> void:
 			_show_high_scores()
 		GameState.OPTIONS:
 			_show_options()
+		GameState.ONLINE_MENU:
+			_show_online_menu()
+		GameState.ONLINE_CODE:
+			_show_online_code()
+		GameState.ONLINE_LOBBY:
+			_show_online_lobby()
 
 func _show_splash() -> void:
 	_cleanup_world()
@@ -114,14 +166,20 @@ func _show_main_menu() -> void:
 		return
 	var menu := menu_scene.instantiate() as MainMenuController
 	menu.selected_index = _menu_index
-	menu.player_count = player_count
-	menu.mode = match_mode
+	menu.configure(player_count, match_mode, online_mode, _online_saved_player_count)
 	menu.start_requested.connect(func():
 		_menu_index = menu.selected_index
 		player_count = menu.player_count
 		match_mode = menu.effective_mode()
+		online_mode = menu.online_mode
+		_online_saved_player_count = menu.saved_player_count()
 		_sync_menu_choices_to_config()
-		change_state(GameState.LEVEL_SELECT)
+		if online_mode:
+			# Online: the level select picks the room level first.
+			_online_message = ""
+			change_state(GameState.ONLINE_MENU)
+		else:
+			change_state(GameState.LEVEL_SELECT)
 	)
 	menu.high_scores_requested.connect(func():
 		_menu_index = menu.selected_index
@@ -143,8 +201,11 @@ func _sync_menu_choices_to_config() -> void:
 	var cfg := ConfigService.config
 	if cfg == null:
 		return
-	cfg.player_count = player_count
-	cfg.war_mode = match_mode == MatchRulesService.Mode.WAR
+	# In online mode the PLAYER value is always 2 and WAR; only the saved
+	# local choice (one or two players) is kept.
+	cfg.player_count = _online_saved_player_count if online_mode else player_count
+	cfg.war_mode = true if online_mode else match_mode == MatchRulesService.Mode.WAR
+	cfg.multiplayer = online_mode
 
 ## Options screen, original state 6 (FUN_0040f390). Leaving it (RETURN/Esc)
 ## saves the config, re-applies the controls and returns to the main menu with
@@ -176,13 +237,21 @@ func _show_level_select() -> void:
 		lvl_ctrl.selected_index = selected_level_id
 		lvl_ctrl.level_selected.connect(func(lvl_id: int):
 			selected_level_id = lvl_id
-			change_state(GameState.MATCH_PLAYING)
+			if online_mode:
+				# Host flow: the chosen level becomes the room level.
+				_online_message = ""
+				change_state(GameState.ONLINE_LOBBY)
+			else:
+				change_state(GameState.MATCH_PLAYING)
 		)
 		lvl_ctrl.back_requested.connect(func():
 			# State 3 writes DAT_0042a0b8 = 3 (START) before returning to the
 			# main menu, both for Escape and for the bottom MAIN MENU entry.
 			_menu_index = MainMenuController.Item.START
-			change_state(GameState.MAIN_MENU)
+			if online_mode:
+				change_state(GameState.ONLINE_MENU)
+			else:
+				change_state(GameState.MAIN_MENU)
 		)
 		ui_container.add_child(lvl_ctrl)
 
@@ -216,13 +285,24 @@ func _launch_match(level_id: int, generator: FractalLevelGenerator) -> void:
 		active_arena_node.game_mode = match_mode
 		active_arena_node.layout = _match_layout()
 		active_arena_node.generator_override = generator
+		if _online_match:
+			active_arena_node.online = true
+			active_arena_node.local_player_id = net.local_player_id()
+			active_arena_node.net = net
 		world_container.add_child(active_arena_node)
+		if _online_match and active_arena_node.match_network != null \
+				and active_arena_node.match_network.is_host:
+			active_arena_node.match_network.ready_timeout.connect(
+					_on_online_ready_timeout)
 		EventBus.game_started.emit(match_mode)
 
 ## Layout of the match: single with one player (or DualHead, not available
 ## yet); otherwise the SPLIT option of the Options screen (vertical by
 ## default, like the original head-on.cfg byte 0xC8).
 func _match_layout() -> String:
+	if _online_match:
+		# Online each machine shows the full single view with the local ship.
+		return "single"
 	var cfg := ConfigService.config
 	if player_count <= 1 or (cfg != null and cfg.dual_head):
 		return "single"
@@ -310,6 +390,191 @@ func _exit_tree() -> void:
 	if _generation_thread != null:
 		_generation_thread.wait_to_finish()
 		_generation_thread = null
+
+# --- Online multiplayer flow ------------------------------------------------
+
+func _show_online_menu() -> void:
+	_online_match = false
+	_online_game_over = false
+	_cleanup_world()
+	_cleanup_ui()
+	var scene := load("res://src/ui/views/online_menu.tscn")
+	if scene == null:
+		return
+	_online_menu_node = scene.instantiate() as OnlineMenuController
+	_online_menu_node.message = _online_message
+	_online_menu_node.host_requested.connect(func():
+		# Host flow: choose the level first, then open the room.
+		change_state(GameState.LEVEL_SELECT)
+	)
+	_online_menu_node.join_requested.connect(func():
+		_online_message = ""
+		change_state(GameState.ONLINE_CODE)
+	)
+	_online_menu_node.back_requested.connect(func():
+		net.leave_room()
+		_menu_index = MainMenuController.Item.START
+		change_state(GameState.MAIN_MENU)
+	)
+	ui_container.add_child(_online_menu_node)
+
+func _show_online_code() -> void:
+	_cleanup_world()
+	_cleanup_ui()
+	var scene := load("res://src/ui/views/online_code.tscn")
+	if scene == null:
+		return
+	_online_code_node = scene.instantiate() as OnlineCodeController
+	_online_code_node.code_submitted.connect(func(code: String):
+		_join_code = code
+		net.join_room(code)
+	)
+	_online_code_node.back_requested.connect(func():
+		net.leave_room()
+		change_state(GameState.ONLINE_MENU)
+	)
+	ui_container.add_child(_online_code_node)
+
+func _show_online_lobby() -> void:
+	_cleanup_world()
+	_cleanup_ui()
+	var scene := load("res://src/ui/views/online_lobby.tscn")
+	if scene == null:
+		return
+	# Host flow arrives from the level select while the room is still being
+	# created (role NONE: the server has not answered yet); the guest only
+	# reaches the lobby after joining (role GUEST).
+	var host: bool = net.is_host() or not net.is_online()
+	_online_lobby_node = scene.instantiate() as OnlineLobbyController
+	# All fields are read by _build() when the node enters the tree.
+	_online_lobby_node.is_host = host
+	_online_lobby_node.room_code = net.room_code
+	_online_lobby_node.peer_present = net.peer_present
+	_online_lobby_node.connecting = host and net.room_code == ""
+	_online_lobby_node.level_id = selected_level_id
+	_online_lobby_node.start_requested.connect(func():
+		if net.is_host() and net.peer_present:
+			net.start_match(selected_level_id)
+			if _online_test_no_match:
+				# Online UI tests stop at the lobby: the arena/match layer is
+				# exercised by test_net_match.
+				_online_start_count += 1
+				return
+			_begin_online_match()
+	)
+	_online_lobby_node.leave_requested.connect(func():
+		net.leave_room()
+		_online_message = ""
+		change_state(GameState.ONLINE_MENU)
+	)
+	ui_container.add_child(_online_lobby_node)
+	_online_lobby_node.show_level(selected_level_id)
+	if host:
+		if net.room_code == "":
+			# Ask the server for a room code; room_created fills it in and the
+			# lobby keeps showing CONNESSIONE AL SERVER until then.
+			_online_lobby_node.set_peer_present(net.peer_present)
+			net.host_room()
+		else:
+			_online_lobby_node.set_room_code(net.room_code)
+			_online_lobby_node.set_peer_present(net.peer_present)
+
+func _on_room_created(code: String) -> void:
+	if current_state == GameState.ONLINE_LOBBY and _online_lobby_node != null and net.is_host():
+		_online_lobby_node.set_room_code(code)
+
+func _on_room_joined(_code: String) -> void:
+	if current_state == GameState.ONLINE_CODE:
+		# The lobby opens right away; the host's level arrives with LOBBY_INFO
+		# (until then the guest lobby shows IN ATTESA DEL LIVELLO, no thumbnail).
+		_join_code = ""
+		selected_level_id = -1
+		change_state(GameState.ONLINE_LOBBY)
+
+func _on_peer_joined() -> void:
+	if net.is_host():
+		# Tell the guest which level the room plays (again for a new guest).
+		net.send_lobby_info(selected_level_id)
+	if current_state == GameState.ONLINE_LOBBY and _online_lobby_node != null:
+		_online_lobby_node.set_peer_present(true)
+
+func _on_peer_left() -> void:
+	if _online_match and not _online_game_over:
+		# Opponent gone during the match: stop it and say so on the menu.
+		# After the match (game over screen) the result was already shown and
+		# the opponent simply leaving the room is not a disconnection error.
+		_online_match = false
+		_online_game_over = false
+		net.leave_room()
+		_online_message = "AVVERSARIO DISCONNESSO"
+		change_state(GameState.ONLINE_MENU)
+		return
+	if current_state == GameState.ONLINE_LOBBY and _online_lobby_node != null:
+		if _online_lobby_node.is_host:
+			# Guest left in lobby: the room stays open and waits again.
+			_online_lobby_node.set_peer_present(false)
+		else:
+			# Host left: the guest goes back with the message.
+			_online_message = "HOST DISCONNESSO"
+			change_state(GameState.ONLINE_MENU)
+
+func _on_net_server_error(code: String) -> void:
+	var text := OnlineScreenController.error_text(code)
+	if current_state == GameState.ONLINE_CODE and _online_code_node != null:
+		_online_code_node.on_server_error(text)
+		return
+	_online_message = text
+	if current_state == GameState.ONLINE_LOBBY:
+		# Room could not be opened (server down, server full): back to the
+		# online menu with the message; the chosen level is kept.
+		net.leave_room()
+		change_state(GameState.ONLINE_MENU)
+	elif current_state == GameState.ONLINE_MENU and _online_menu_node != null:
+		_online_menu_node.set_message(text)
+
+## Host: the guest never sent READY within the safety timeout. Cancel the
+## match and go back to the online menu with a message.
+func _on_online_ready_timeout() -> void:
+	if not _online_match:
+		return
+	_online_match = false
+	_online_game_over = false
+	net.leave_room()
+	_online_message = "AVVERSARIO NON PRONTO"
+	change_state(GameState.ONLINE_MENU)
+
+func _on_net_disconnected() -> void:
+	if _online_match and not _online_game_over:
+		_online_match = false
+		_online_game_over = false
+		_online_message = "CONNESSIONE PERSA"
+		change_state(GameState.ONLINE_MENU)
+	elif current_state == GameState.ONLINE_LOBBY or current_state == GameState.ONLINE_CODE:
+		_online_message = "CONNESSIONE PERSA"
+		change_state(GameState.ONLINE_MENU)
+
+func _on_lobby_info_received(level_id: int) -> void:
+	# Guest: the host's level arrives before anything else.
+	selected_level_id = level_id
+	if current_state == GameState.ONLINE_LOBBY and _online_lobby_node != null:
+		_online_lobby_node.show_level(level_id)
+
+func _on_start_match_received(level_id: int) -> void:
+	# Guest: the host started the match.
+	selected_level_id = level_id
+	if _online_test_no_match:
+		_online_start_count += 1
+		return
+	_begin_online_match()
+
+## Shared entry for both online sides: host after fire in the lobby, guest on
+## START_MATCH. Sends the match start to the guest when host.
+func _begin_online_match() -> void:
+	_online_match = true
+	_online_game_over = false
+	player_count = 2
+	match_mode = MatchRulesService.Mode.WAR
+	change_state(GameState.MATCH_PLAYING)
 
 func _show_game_over() -> void:
 	_cleanup_world()
@@ -459,11 +724,27 @@ func _on_game_started(_mode: int) -> void:
 	pass
 
 func _on_match_finished(result: Dictionary) -> void:
+	if current_state != GameState.MATCH_PLAYING or _online_game_over:
+		# Only a running match can finish; late or stray emissions (e.g. after
+		# the arena was torn down) are ignored. On the online game-over screen
+		# _online_game_over also blocks a second result from replacing the one
+		# already shown.
+		return
 	last_result = result.duplicate(true)
 	last_winner_id = int(result.get("winner_id", 0))
+	if _online_match:
+		_online_game_over = true
 	change_state(GameState.GAME_OVER)
 
 func _continue_from_game_over() -> void:
+	if _online_game_over or (_online_match and net.is_online()):
+		# Online: no high scores; close the room and go back to the menu.
+		_online_match = false
+		_online_game_over = false
+		net.leave_room()
+		_online_message = ""
+		change_state(GameState.ONLINE_MENU)
+		return
 	var p_count := int(last_result.get("player_count", player_count))
 	var best := int(last_result.get("score_p1", 0))
 	if p_count > 1:
@@ -637,7 +918,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			change_state(GameState.MAIN_MENU)
 	elif current_state == GameState.MATCH_PLAYING:
 		if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.keycode == KEY_ESCAPE and event.is_pressed()):
-			_pause_game()
+			if _online_match:
+				# Online matches cannot be paused: Escape leaves the room.
+				_online_match = false
+				_online_game_over = false
+				net.leave_room()
+				_online_message = ""
+				change_state(GameState.ONLINE_MENU)
+			else:
+				_pause_game()
 	elif current_state == GameState.GAME_OVER:
 		if event.is_pressed():
 			if event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton:

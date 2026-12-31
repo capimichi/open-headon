@@ -45,6 +45,24 @@ const P2_SECONDARY := Color8(0x80, 0x22, 0x00)
 ## arena then uses the freshly generated collision/visual maps instead of the
 ## baked default-seed assets.
 var generator_override: FractalLevelGenerator = null
+## Online match (WAR 1v1): one single-view viewport with the camera on the
+## local ship (host = player 1, guest = player 2); both ships are spawned.
+## On the guest both ships are replicas driven by MatchNetwork snapshots.
+var online: bool = false
+var local_player_id: int = 1
+## Room service passed by MainGameController (null offline); MatchNetwork uses
+## it for the binary channel and the client-side room signals.
+var net: Node = null
+## Host only: true while waiting for the guest READY (and after the match is
+## over). Frozen ships emit nothing and consume no fuel/timer.
+var simulation_paused: bool = false
+## Host only: input queue of the guest's ship (player 2).
+var remote_input: RemoteInputSource = null
+var match_network: MatchNetwork = null
+## Group of this arena's ships: physics lookups (contact, respawn, projectile
+## hits, particle pushes) stay inside one arena even if several run in the same
+## process (two-player online tests).
+var ship_group: String = "ships"
 
 var ship_scene = preload("res://src/ship/views/ship.tscn")
 var hud_scene = preload("res://src/ui/views/original_bezel_hud.tscn")
@@ -81,6 +99,12 @@ var _match_finished_sent: bool = false
 
 func _ready() -> void:
 	add_to_group("arena")
+	ship_group = "ships_%d" % get_instance_id()
+	if online:
+		# Online is WAR 1v1 only: full single view, camera on the local ship.
+		game_mode = MatchRulesService.Mode.WAR
+		player_count = 2
+		layout = "single"
 	if game_mode != MatchRulesService.Mode.WAR:
 		game_mode = MatchRulesService.Mode.GET
 	if player_count <= 1:
@@ -99,17 +123,30 @@ func _ready() -> void:
 	EventBus.dust_puffs_requested.connect(_on_dust_puffs_requested)
 	EventBus.shape_burst_requested.connect(_on_shape_burst_requested)
 	EventBus.splash_requested.connect(_on_splash_requested)
+	EventBus.boost_requested.connect(_on_boost_requested)
 	EventBus.player_eliminated.connect(_on_player_eliminated)
 	_build_views()
 	load_level(current_level_id)
+	if online:
+		match_network = MatchNetwork.new()
+		match_network.name = "MatchNetwork"
+		match_network.arena = self
+		match_network.net = net
+		add_child(match_network)
+		if match_network.is_host:
+			# Freeze the host until the guest's arena is built (READY).
+			set_simulation_paused(true)
 
 func _physics_process(delta: float) -> void:
-	for i in range(mini(ships.size(), cameras.size())):
-		var ship := ships[i]
-		if is_instance_valid(ship) and is_instance_valid(cameras[i]):
-			cameras[i].position = ship.position
+	if online:
+		_follow_local_camera()
+	else:
+		for i in range(mini(ships.size(), cameras.size())):
+			var ship := ships[i]
+			if is_instance_valid(ship) and is_instance_valid(cameras[i]):
+				cameras[i].position = ship.position
 
-	if match_rules == null or match_rules.match_over:
+	if simulation_paused or match_rules == null or match_rules.match_over:
 		return
 	_update_view_rects()
 	star_label_timer = maxi(0, star_label_timer
@@ -160,7 +197,33 @@ func view_rect_hit(point: Vector2) -> bool:
 			return true
 	return false
 
+## Online: the single camera follows the local player's ship.
+func _follow_local_camera() -> void:
+	if cameras.is_empty() or ships.is_empty():
+		return
+	var index := clampi(local_player_id - 1, 0, ships.size() - 1)
+	var ship := ships[index]
+	if is_instance_valid(ship) and is_instance_valid(cameras[0]):
+		cameras[0].position = ship.position
+
+## Host pre-READY freeze: ships, particle pool and projectiles stop processing
+## (no side effects: nothing is reset, the state is simply not advanced).
+func set_simulation_paused(paused: bool) -> void:
+	simulation_paused = paused
+	for ship in ships:
+		if is_instance_valid(ship):
+			ship.set_physics_process(not paused)
+	if particle_pool != null:
+		particle_pool.set_physics_process(not paused)
+	if world_root != null:
+		for child in world_root.get_children():
+			if child is ProjectileController:
+				child.set_physics_process(not paused)
+
 func set_layout(new_layout: String) -> void:
+	if online:
+		return
+
 	if not LAYOUTS.has(new_layout):
 		return
 	if new_layout == "single":
@@ -267,7 +330,8 @@ func _build_hud() -> void:
 	hud_layer.add_child(instance)
 	hud = instance as OriginalBezelHudController
 	if hud:
-		hud.configure(layout, player_count, game_mode)
+		hud.configure(layout, player_count, game_mode,
+				local_player_id if online else 0)
 
 func _update_camera_limits() -> void:
 	if map_size == Vector2i.ZERO:
@@ -280,6 +344,12 @@ func _update_camera_limits() -> void:
 		camera.limit_smoothed = false
 
 func _focus_cameras() -> void:
+	if online:
+		_follow_local_camera()
+		for camera in cameras:
+			if is_instance_valid(camera):
+				camera.reset_smoothing()
+		return
 	for i in range(mini(ships.size(), cameras.size())):
 		if is_instance_valid(ships[i]) and is_instance_valid(cameras[i]):
 			cameras[i].position = ships[i].position
@@ -340,6 +410,7 @@ func load_level(level_id: int) -> void:
 	particle_pool = ParticlePool.new()
 	particle_pool.name = "ParticlePool"
 	particle_pool.level_map = level_map
+	particle_pool.ships_group = ship_group
 	# The original updates/draws both pools after the whole viewport composite
 	# (FUN_004060a0/FUN_00406400 run after FUN_004037a0), so particles are the
 	# last world pass: above the foreground (10) and above the port's explosion
@@ -349,9 +420,18 @@ func load_level(level_id: int) -> void:
 	# exhaust push lands on the velocity used by the next frame: process the
 	# pool after the ship nodes (priority 0).
 	particle_pool.process_priority = 10
+	if online:
+		if local_player_id == 1:
+			# Host: replicate the shapes/dust spawned inside the pool.
+			particle_pool.net_capture = true
+		else:
+			# Guest: draw only, no gameplay effects (host snapshots/events).
+			particle_pool.visual_only = true
 	world_root.add_child(particle_pool)
 
-	var spawn_count := mini(player_count, LAYOUTS[layout]["views"].size())
+	# Online always spawns both ships even though the single view has one view.
+	var spawn_count := player_count if online \
+			else mini(player_count, LAYOUTS[layout]["views"].size())
 	for i in range(spawn_count):
 		_spawn_ship(i + 1, _spawn_position_for(i, spawns))
 
@@ -400,6 +480,17 @@ func _spawn_ship(p_id: int, spawn_position: Vector2) -> void:
 	ship.position = spawn_position
 	ship.match_rules = match_rules
 	ship.particle_pool = particle_pool
+	ship.ships_group = ship_group
+	if online:
+		if local_player_id == 1:
+			# Host: the guest's ship reads the RemoteInputSource pushed by
+			# MatchNetwork; the host's own ship keeps its LocalInputSource.
+			if p_id != 1:
+				remote_input = RemoteInputSource.new()
+				ship.input_source = remote_input
+		else:
+			# Guest: both ships are replicas driven by snapshots.
+			ship.replica = true
 	ship.setup_level(level_map, platforms, spawn_position)
 	world_root.add_child(ship)
 	ships.append(ship)
@@ -502,6 +593,10 @@ func _collect_star(ship: ShipController) -> void:
 	EventBus.play_sfx_requested.emit("getit", ship.position)
 
 func _on_player_eliminated(_player_id: int) -> void:
+	if online and local_player_id != 1:
+		# Guest: the end of the match arrives only as MATCH_RESULT from the
+		# host (never from a local EventBus emission).
+		return
 	if match_rules == null or match_rules.match_over or _match_finished_sent:
 		return
 	_finish_match("elimination")
@@ -570,6 +665,11 @@ func _on_shape_burst_requested(pos: Vector2, vel: Vector2, owner_id: int) -> voi
 func _on_splash_requested(pos: Vector2, count: int) -> void:
 	if particle_pool != null:
 		particle_pool.emit_splash(pos, count)
+
+func _on_boost_requested(pos: Vector2, ship_velocity: Vector2,
+		angle_degrees: float, _owner_id: int) -> void:
+	if particle_pool != null:
+		particle_pool.emit_boost(pos, ship_velocity, angle_degrees)
 
 func _on_explosion_occurred(pos: Vector2, radius: float) -> void:
 	if world_root == null:

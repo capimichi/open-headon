@@ -108,6 +108,23 @@ var last_old_position: Vector2 = Vector2.ZERO
 ## Optional arena reference (the "arena" group is the fallback): the terrain
 ## branch asks it whether the impact point falls inside a player view rect.
 var arena: Node = null
+## Ships group of the arena that owns this projectile (same as the shooter's
+## ShipController.ships_group). Empty: resolved from the arena on demand.
+var ships_group: String = ""
+
+## Online match: the host assigns a monotonic id to every live projectile
+## (MatchNetwork snapshot list). On the guest the projectile is a replica: no
+## movement simulation, no collisions, no events; it extrapolates from the
+## last host snapshot (velocity + gravity for NORMAL, capped at
+## EXTRAPOLATION_CAP) for drawing only.
+var net_id: int = 0
+var replica: bool = false
+const EXTRAPOLATION_CAP: float = 0.15
+var _snap_pos: Vector2 = Vector2.ZERO
+var _snap_vel: Vector2 = Vector2.ZERO
+var _snap_age: float = 0.0
+var _snap_ms: float = 0.0
+var _has_snapshot: bool = false
 
 ## FUN_00405ab0 blits ordinary bullets as a single 0xe0 pixel, which is the
 ## white entry 32 of the sprite palette loaded with frames640.bear.
@@ -172,8 +189,27 @@ func special_core_color() -> Color:
 	return SPECIAL_CORE_COLOR if _owner_special_level() == 2 \
 			else SPECIAL_ARM_COLOR
 
+func _ships() -> Array:
+	var grp := ships_group
+	if grp.is_empty():
+		# Spawned by a ship or MatchNetwork: ships_group is set. Otherwise walk
+		# up from the owning world root to the arena.
+		var node: Node = get_parent()
+		while node != null:
+			if node is ArenaController:
+				grp = (node as ArenaController).ship_group
+				break
+			node = node.get_parent()
+		if grp.is_empty():
+			var a := arena_view()
+			if a != null:
+				grp = a.ship_group
+			else:
+				grp = "ships"
+	return get_tree().get_nodes_in_group(grp)
+
 func _owner_special_level() -> int:
-	for node in get_tree().get_nodes_in_group("ships"):
+	for node in _ships():
 		var ship := node as ShipController
 		if ship != null and ship.player_id == shooter_player_id:
 			return ship.state.selected_special
@@ -211,7 +247,32 @@ func setup(
 			# leave the map, exactly like the 5-float bullet array.
 			lifetime = INF
 
+## Guest replica: one host snapshot for this projectile.
+func apply_replica_snapshot(pos: Vector2, vel: Vector2, p_age: float, now_ms: float) -> void:
+	_snap_pos = pos
+	_snap_vel = vel
+	_snap_age = p_age
+	_snap_ms = now_ms
+	_has_snapshot = true
+	_update_replica(now_ms)
+
+func _update_replica(now_ms: float) -> void:
+	if not _has_snapshot:
+		return
+	var elapsed := clampf((now_ms - _snap_ms) / 1000.0, 0.0, EXTRAPOLATION_CAP)
+	age = _snap_age + elapsed
+	velocity = _snap_vel
+	if kind == Kind.NORMAL:
+		velocity.y += GRAVITY * elapsed
+	global_position = _snap_pos + _snap_vel * elapsed + Vector2(
+		0.0, 0.5 * GRAVITY * elapsed * elapsed if kind == Kind.NORMAL else 0.0)
+	if kind != Kind.NORMAL:
+		queue_redraw()
+
 func _physics_process(delta: float) -> void:
+	if replica:
+		_update_replica(Time.get_ticks_msec())
+		return
 	# FUN_00405010/FUN_00405ab0 save old_x/old_y at the top of the frame, before
 	# the lifetime/timer branches can emit anything.
 	last_old_position = global_position
@@ -425,7 +486,7 @@ func _steer_homing(_delta: float) -> void:
 func _nearest_ship() -> ShipController:
 	var nearest: ShipController = null
 	var best := INF
-	for node in get_tree().get_nodes_in_group("ships"):
+	for node in _ships():
 		var ship := node as ShipController
 		if ship == null:
 			continue
@@ -471,6 +532,7 @@ func _spawn_homing_bullets() -> void:
 			float(randi() % 256 - randi() % 256)
 		) * HOMING_BULLET_JITTER * UNIT_TO_PX_PER_SECOND
 		var bullet := scene.instantiate() as ProjectileController
+		bullet.ships_group = ships_group
 		get_parent().add_child(bullet)
 		bullet.setup(
 			origin, bullet_velocity, shooter_player_id, BULLET_DAMAGE,
@@ -524,6 +586,7 @@ func _spawn_frag_shards() -> void:
 
 func _add_shard(scene: PackedScene, shard_velocity: Vector2) -> void:
 	var shard := scene.instantiate() as ProjectileController
+	shard.ships_group = ships_group
 	get_parent().add_child(shard)
 	shard.setup(
 		last_old_position, shard_velocity, shooter_player_id, damage, level_map,
@@ -555,7 +618,7 @@ func _burst_shockwave(base_velocity: Vector2) -> void:
 ## included: FUN_00405ab0 applies the damage to whoever owns the marker it hit
 ## and only skips the WAR hit point when the marker is the shooter's own.
 func _find_ship_hit(at_position: Vector2) -> ShipController:
-	for node in get_tree().get_nodes_in_group("ships"):
+	for node in _ships():
 		var ship := node as ShipController
 		if ship == null:
 			continue

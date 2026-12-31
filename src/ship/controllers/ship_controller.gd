@@ -142,9 +142,21 @@ var _tick_mask: int = 0
 ## True while the ship is thrusting (input or out-of-control engine): drives
 ## the exhaust emission and is replicated to the guest for the visual flame.
 var thrusting: bool = false
+## Guest replica (online match): the ship is a pure view driven by MatchNetwork
+## snapshots. _physics_process runs no simulation and emits no HUD/death
+## signals; the only side effect left is the visual exhaust driven by
+## `thrusting` (host snapshot bit).
+var replica: bool = false
+## Snapshot field: true while the ship should draw the hit flash (the host's
+## view.play_hit_effect() flash never happens here).
+var hit_flash: bool = false
+## Physics/particle lookups (ship contact, nearest ship, respawn spots) only
+## consider ships of the same arena: online tests run two arenas in one
+## process, so every arena uses its own group ("ships_<instance id>").
+var ships_group: String = "ships"
 
 func _ready() -> void:
-	add_to_group("ships")
+	add_to_group(ships_group)
 	state.player_id = player_id
 	state.angle_degrees = 180.0 # Facing UP at spawn
 	state.is_docked = true      # Starts docked on its platform
@@ -165,15 +177,16 @@ func _ready() -> void:
 	action_right = "p%d_right" % player_id
 	action_gun = "p%d_gun" % player_id
 	action_special = "p%d_special" % player_id
-	if input_source == null:
+	if input_source == null and not replica:
 		input_source = LocalInputSource.for_player(player_id)
 
 	if view:
 		view.set_player_colors(player_primary, player_secondary)
 		view.update_orientation(state.angle_step_index)
 
-	EventBus.ship_spawned.emit(player_id, position)
-	_emit_hud_updates()
+	if not replica:
+		EventBus.ship_spawned.emit(player_id, position)
+		_emit_hud_updates()
 
 func setup_level(map: LevelMapService, platforms: Array, initial_position: Vector2) -> void:
 	level_map = map
@@ -182,6 +195,9 @@ func setup_level(map: LevelMapService, platforms: Array, initial_position: Vecto
 	spawn_position = initial_position
 
 func _physics_process(delta: float) -> void:
+	if replica:
+		_replica_physics(delta)
+		return
 	_sample_input()
 	player_label_timer = maxi(0, player_label_timer
 			- int(floorf(delta * DT_UNITS_PER_SECOND * 250.0)))
@@ -231,6 +247,98 @@ func _physics_process(delta: float) -> void:
 		)
 
 	_emit_hud_updates()
+
+## Guest replica frame: no input, no kinematics, no signals. Only the visual
+## exhaust: the same FUN_00401000 emission while the host's snapshot says the
+## ship is thrusting, in the air, out of fuel.
+func _replica_physics(_delta: float) -> void:
+	_update_weapon_label()
+	if particle_pool != null and thrusting and not state.is_docked \
+			and state.is_alive and state.fuel > 0:
+		var thrust_amount := 1.0
+		if absf(out_of_control) > OUT_OF_CONTROL_ACTIVE:
+			thrust_amount += ShipPhysicsService.OUT_OF_CONTROL_THRUST
+		particle_pool.emit_thrust(
+			position, state.velocity, state.angle_degrees, thrust_amount
+		)
+
+## Applies one host snapshot to a replica. `d` is the decoded per-ship
+## dictionary of MatchNetwork (all floats already interpolated).
+func apply_snapshot(d: Dictionary) -> void:
+	var was_alive := state.is_alive
+	if view:
+		if was_alive and not d["alive"]:
+			view.play_explosion_effect()
+		elif not was_alive and d["alive"]:
+			view.reset_view()
+			view.set_player_colors(player_primary, player_secondary)
+		view.set_flash_locked(true)
+	position = d["position"]
+	state.position = position
+	state.velocity = d["velocity"]
+	state.angle_degrees = d["angle"]
+	state.is_alive = d["alive"]
+	state.is_docked = d["docked"]
+	state.is_in_water = d["in_water"]
+	state.docked_platform_code = int(d["docked_platform_code"])
+	state.respawn_timer = d["respawn_timer"]
+	state.lives = int(d["lives"])
+	state.score = int(d["score"])
+	state.shield = int(d["shield"])
+	state.fuel = int(d["fuel"])
+	state.ammo_gun = int(d["ammo_gun"])
+	state.ammo_special = int(d["ammo_special"])
+	state.selected_gun = int(d["selected_gun"])
+	state.selected_special = int(d["selected_special"])
+	weapon_select_mode = int(d["weapon_select_mode"])
+	player_label_timer = int(d["player_label_timer"])
+	out_of_control = d["out_of_control"]
+	water_timer = d["water_timer"]
+	docking_cooldown = d["docking_cooldown"]
+	gun_cooldown = d["gun_cooldown"]
+	special_cooldown = d["special_cooldown"]
+	_weapon_switch_cooldown = d["weapon_switch_cooldown"]
+	gun2_muzzle_side = d["gun2_muzzle_side"]
+	thrusting = d["thrusting"]
+	hit_flash = d["hit_flash"]
+	if view:
+		if hit_flash and not view.flash_active:
+			view.play_hit_effect()
+		elif not hit_flash and view.flash_active:
+			view.stop_flash()
+		view.update_orientation(state.angle_step_index)
+
+## Host snapshot of this ship (master copy). Keys match apply_snapshot.
+func snapshot_state() -> Dictionary:
+	return {
+		"position": position,
+		"velocity": state.velocity,
+		"angle": state.angle_degrees,
+		"alive": state.is_alive,
+		"docked": state.is_docked,
+		"in_water": state.is_in_water,
+		"docked_platform_code": state.docked_platform_code,
+		"respawn_timer": state.respawn_timer,
+		"lives": state.lives,
+		"score": state.score,
+		"shield": state.shield,
+		"fuel": state.fuel,
+		"ammo_gun": state.ammo_gun,
+		"ammo_special": state.ammo_special,
+		"selected_gun": state.selected_gun,
+		"selected_special": state.selected_special,
+		"weapon_select_mode": weapon_select_mode,
+		"player_label_timer": player_label_timer,
+		"out_of_control": out_of_control,
+		"water_timer": water_timer,
+		"docking_cooldown": docking_cooldown,
+		"gun_cooldown": gun_cooldown,
+		"special_cooldown": special_cooldown,
+		"weapon_switch_cooldown": _weapon_switch_cooldown,
+		"gun2_muzzle_side": gun2_muzzle_side,
+		"thrusting": thrusting,
+		"hit_flash": view.flash_active if view != null else false,
+	}
 
 func _handle_discrete_input(delta: float) -> void:
 	var gun_down := _input_down("gun")
@@ -473,14 +581,14 @@ func _update_out_of_control(step: float) -> void:
 ## 0x4015de-0x40165c: 8 bursts of 80 FUN_00408f10 type-0x10 puffs around the
 ## ship position plus the last wall offset, each with +/-7 px of jitter.
 func _spawn_control_sparks() -> void:
-	if particle_pool == null:
-		return
 	for _i in range(OUT_OF_CONTROL_SPARK_BURSTS):
 		var jitter := Vector2(
 			float(randi() % 8 - randi() % 8),
 			float(randi() % 8 - randi() % 8)
 		)
-		particle_pool.emit_hit_puffs(
+		# Through EventBus (arena handler -> particle pool) so the online host
+		# bridge replicates the sparks to the guest.
+		EventBus.hit_puffs_requested.emit(
 			position + _last_hit_offset + jitter,
 			OUT_OF_CONTROL_SPARK_PUFFS, player_id
 		)
@@ -529,7 +637,7 @@ func _push_out(old_position: Vector2, offset: Vector2) -> Vector2:
 func _resolve_ship_contact() -> void:
 	if not state.is_alive:
 		return
-	for node in get_tree().get_nodes_in_group("ships"):
+	for node in get_tree().get_nodes_in_group(ships_group):
 		var other := node as ShipController
 		if other == null or other == self or not other.state.is_alive:
 			continue
@@ -739,6 +847,7 @@ func _spawn_bullet(
 		dmg: int = BULLET_DAMAGE
 	) -> ProjectileController:
 	var proj := projectile_scene.instantiate() as ProjectileController
+	proj.ships_group = ships_group
 	get_parent().add_child(proj)
 	proj.setup(spawn_pos, bullet_velocity, player_id, dmg, level_map, kind)
 	# FUN_00401000: a weapon fired over water splashes one droplet at the muzzle.
@@ -774,15 +883,18 @@ func _try_fire_special() -> void:
 			_spawn_bullet(origin, state.velocity + q_dir * BULLET_SPEED,
 					ProjectileController.Kind.SHOCKWAVE, BULLET_DAMAGE)
 		4: # Boost: +4 units/tick on the facing axis and 100 puffs (FUN_00410b80).
-			EventBus.play_sfx_requested.emit("S4_1", position)
 			# FUN_00410b80 reads be24, the velocity left by the previous physics
 			# pass: the +4 of this boost lands in be10 and is not part of the
 			# plume. Passing the boosted velocity would make the puffs almost
 			# stationary relative to the ship and gut the shove by ~5x.
+			# The plume request goes first so the network bridge replicates it
+			# ahead of the sound.
 			var plume_velocity := state.velocity
 			state.velocity += q_dir * BULLET_SPEED
-			if particle_pool != null:
-				particle_pool.emit_boost(position, plume_velocity, state.angle_degrees)
+			EventBus.boost_requested.emit(
+				position, plume_velocity, state.angle_degrees, player_id
+			)
+			EventBus.play_sfx_requested.emit("S4_1", position)
 			view.play_hit_effect()
 
 	EventBus.projectile_fired.emit(player_id, 4 + state.selected_special, origin, state.velocity)
@@ -840,7 +952,7 @@ func _damage_multiplier() -> float:
 	if match_rules == null or match_rules.player_count != 2:
 		return 1.0
 	var opponent_score := 0
-	for node in get_tree().get_nodes_in_group("ships"):
+	for node in get_tree().get_nodes_in_group(ships_group):
 		var other := node as ShipController
 		if other != null and other != self and other.player_id != player_id:
 			opponent_score = other.state.score
@@ -857,7 +969,7 @@ func _award_hit_point(attacker_id: int) -> void:
 func _award_kill_points() -> void:
 	if match_rules == null or not match_rules.is_war():
 		return
-	for node in get_tree().get_nodes_in_group("ships"):
+	for node in get_tree().get_nodes_in_group(ships_group):
 		var other := node as ShipController
 		if other != null and other != self and other.player_id != player_id:
 			other.state.score += MatchRulesService.WAR_KILL_POINTS
@@ -865,7 +977,7 @@ func _award_kill_points() -> void:
 			return
 
 func _find_ship(p_id: int) -> ShipController:
-	for node in get_tree().get_nodes_in_group("ships"):
+	for node in get_tree().get_nodes_in_group(ships_group):
 		var ship := node as ShipController
 		if ship != null and ship.player_id == p_id:
 			return ship
@@ -1018,7 +1130,7 @@ func _platform_occupied(plat: Dictionary) -> bool:
 	var x_start := float(plat["x_start"]) - SPAWN_CLEAR_RADIUS
 	var x_end := float(plat["x_end"]) + SPAWN_CLEAR_RADIUS
 	var top := float(plat["y"]) - DOCK_SNAP_OFFSET
-	for node in get_tree().get_nodes_in_group("ships"):
+	for node in get_tree().get_nodes_in_group(ships_group):
 		var other := node as ShipController
 		if other == null or other == self or not other.state.is_alive:
 			continue
@@ -1029,7 +1141,7 @@ func _platform_occupied(plat: Dictionary) -> bool:
 
 func _nearest_ship_distance(at: Vector2) -> float:
 	var nearest := INF
-	for node in get_tree().get_nodes_in_group("ships"):
+	for node in get_tree().get_nodes_in_group(ships_group):
 		var other := node as ShipController
 		if other == null or other == self or not other.state.is_alive:
 			continue

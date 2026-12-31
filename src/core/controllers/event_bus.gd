@@ -42,6 +42,10 @@ signal dust_puffs_requested(position: Vector2, count: int)
 signal shape_burst_requested(position: Vector2, velocity: Vector2, owner_id: int)
 ## Water splash droplets (FUN_00409820 mode 0x13).
 signal splash_requested(position: Vector2, count: int)
+## Boost special 4 plume (FUN_00410b80): 100 exhaust puffs behind the ship,
+## emitted with the velocity left by the previous physics pass.
+signal boost_requested(position: Vector2, ship_velocity: Vector2,
+		angle_degrees: float, owner_id: int)
 
 # --- Match & Environment Events ---
 signal level_loaded(level_id: int)

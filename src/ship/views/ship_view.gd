@@ -23,6 +23,12 @@ const LABEL_SECONDARY := Color8(0x00, 0x38, 0x2f)
 var primary_color: Color = Color.WHITE
 var secondary_color: Color = Color.WHITE
 var weapon_label: BitmapText = null
+## Guest replica flash: the host owns the 0.15 s hit-flash timer (snapshot
+## `hit_flash`), so the replica draws the bright sprite while the flag is set
+## instead of running a local tween. The host keeps the original tween.
+var flash_active: bool = false
+var _flash_locked: bool = false
+var _flash_tween: Tween = null
 
 static var _mask_cache: Dictionary = {}
 static var _texture_cache: Dictionary = {}
@@ -117,12 +123,36 @@ func update_orientation(angle_step_index: int) -> void:
 		sprite.frame = clampi(angle_step_index, 0, 63)
 
 func play_hit_effect() -> void:
-	if not visible:
+	if not visible or sprite == null:
 		return
 	# Flash the sprite only: the weapon label keeps its fixed palette colours.
-	var tween = create_tween()
+	if _flash_locked:
+		# Replica: the snapshot flag owns the flash, no local tween.
+		flash_active = true
+		sprite.modulate = Color(2.5, 2.5, 2.5)
+		return
+	if _flash_tween != null and _flash_tween.is_valid():
+		_flash_tween.kill()
+	flash_active = true
+	_flash_tween = create_tween()
 	sprite.modulate = Color(2.5, 2.5, 2.5) # Flash
-	tween.tween_property(sprite, "modulate", Color.WHITE, 0.15)
+	_flash_tween.tween_property(sprite, "modulate", Color.WHITE, 0.15)
+	_flash_tween.tween_callback(func() -> void: flash_active = false)
+
+## Replica mode: the flash follows the host's snapshot hit_flash flag.
+func set_flash_locked(locked: bool) -> void:
+	_flash_locked = locked
+	if locked and _flash_tween != null and _flash_tween.is_valid():
+		_flash_tween.kill()
+		_flash_tween = null
+
+func stop_flash() -> void:
+	flash_active = false
+	if _flash_tween != null and _flash_tween.is_valid():
+		_flash_tween.kill()
+		_flash_tween = null
+	if sprite != null:
+		sprite.modulate = Color.WHITE
 
 func play_explosion_effect() -> void:
 	visible = false
@@ -130,5 +160,9 @@ func play_explosion_effect() -> void:
 func reset_view() -> void:
 	visible = true
 	modulate = Color.WHITE
+	flash_active = false
+	if _flash_tween != null and _flash_tween.is_valid():
+		_flash_tween.kill()
+		_flash_tween = null
 	if sprite:
 		sprite.modulate = Color.WHITE

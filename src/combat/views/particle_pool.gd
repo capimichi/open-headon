@@ -138,6 +138,30 @@ const PARTICLE_RAMP: Array[Color] = [
 ]
 
 var level_map: LevelMapService = null
+## Ships group of the owning arena (online tests run two arenas in one process).
+var ships_group: String = "ships"
+## Guest replica mode: the pool only draws. Exhaust/bird particles never push
+## ships (FUN_00406400 velocity/30, FUN_00405010 shape hit damage/push) and
+## shape terrain/ship contacts and split spawns stay silent: those gameplay
+## effects are simulated by the host and arrive as snapshots/events.
+var visual_only: bool = false
+## Host: when true, every shape spawned (death burst, reactive blast, splits)
+## and every pool-internal dust burst (shape hitting terrain or a ship) is
+## logged for MatchNetwork to replicate to the guest with the host's values.
+var net_capture: bool = false
+var _captured: Array[Dictionary] = []
+
+## Host: returns and clears the spawns logged since the last call.
+func drain_captured() -> Array[Dictionary]:
+	var out := _captured
+	_captured = []
+	return out
+
+## Guest: a dust burst at the host's already-resolved spot, re-rolled locally
+## like any other FUN_00408f10 type-0x14 burst.
+func emit_replica_burst(at_position: Vector2, count: int, bird_type: int,
+		owner_id: int) -> void:
+	_emit_birds(at_position, count, bird_type, owner_id, BIRD_JITTER_SCALE)
 
 ## Sprite-palette grey entries 0xDF..0xEF (223..239) used by the dust puffs and
 ## by the homing missile ring. The ramp holds 239..224 at indices 16..31; 223
@@ -161,6 +185,31 @@ var _bird_owner := PackedInt32Array()
 
 var _bubble_pos := PackedVector2Array()
 var _bubble_vel := PackedVector2Array()
+
+## Guest replay: appends bird entries (dust, pop, shape) with the host's values.
+func add_bird_replica(
+		positions: PackedVector2Array,
+		velocities: PackedVector2Array,
+		counters: PackedInt32Array,
+		types: PackedInt32Array,
+		owners: PackedInt32Array
+	) -> void:
+	for i in range(positions.size()):
+		if _bird_pos.size() >= MAX_BIRDS:
+			break
+		_bird_pos.append(positions[i])
+		_bird_vel.append(velocities[i])
+		_bird_counter.append(counters[i])
+		_bird_type.append(types[i])
+		_bird_owner.append(owners[i])
+	queue_redraw()
+
+## Removes the last `count` bird entries (a shape replaced by its host dust).
+func trim_birds(count: int) -> void:
+	for _i in range(count):
+		if _bird_pos.is_empty():
+			return
+		_remove_bird(_bird_pos.size() - 1)
 
 func _physics_process(delta: float) -> void:
 	var had_particles := not _exhaust_pos.is_empty() \
@@ -237,7 +286,7 @@ func _draw_shape(
 					draw_rect(Rect2(origin + Vector2(x, y), Vector2.ONE), primary)
 
 func _player_palette(owner_id: int) -> Array:
-	for node in get_tree().get_nodes_in_group("ships"):
+	for node in get_tree().get_nodes_in_group(ships_group):
 		var ship := node as ShipController
 		if ship != null and ship.player_id == owner_id:
 			return [ship.player_primary, ship.player_secondary]
@@ -406,6 +455,11 @@ func emit_death_burst(
 		_bird_counter.append(randi() % DEATH_BURST_SHAPES)
 		_bird_type.append(DEATH_BURST_TYPE)
 		_bird_owner.append(owner_id)
+		if net_capture:
+			_captured.append({"kind": "shape", "pos": ship_position,
+					"vel": _bird_vel[_bird_vel.size() - 1],
+					"counter": _bird_counter[_bird_counter.size() - 1],
+					"type": DEATH_BURST_TYPE, "owner": owner_id})
 	queue_redraw()
 
 ## FUN_00408f10 generic bird emitter: type, owner and the (rand(255) -
@@ -630,7 +684,7 @@ func _update_exhaust(delta: float) -> void:
 		if code == LevelMapService.CODE_EMPTY:
 			var ship := ship_at_cell(cell)
 			if ship != null:
-				if _exhaust_spent[i] == 0:
+				if not visual_only and _exhaust_spent[i] == 0:
 					ship.state.velocity += velocity / EXHAUST_SHIP_PUSH_DIVISOR
 				_remove_exhaust(i)
 				continue
@@ -641,7 +695,7 @@ func _update_exhaust(delta: float) -> void:
 ## The marker of an alive ship covers exactly the opaque pixels of its current
 ## sprite frame (FUN_0040b820 stamps them as 0xf0/0xf1).
 func ship_at_cell(cell: Vector2i) -> ShipController:
-	for node in get_tree().get_nodes_in_group("ships"):
+	for node in get_tree().get_nodes_in_group(ships_group):
 		var ship := node as ShipController
 		if ship == null or ship.view == null or not ship.state.is_alive:
 			continue
@@ -684,7 +738,8 @@ func _update_bubbles(delta: float) -> void:
 			var code := level_map.code_at(int(next.x), int(next.y))
 			if code != LevelMapService.CODE_WATER:
 				# FUN_00409820(x, y, 2, 0x12): bubble pop.
-				_emit_pops(next, 2)
+				if not visual_only:
+					_emit_pops(next, 2)
 				_remove_bubble(i)
 				continue
 
@@ -744,7 +799,8 @@ func _update_birds(delta: float) -> void:
 					continue
 				if code == LevelMapService.CODE_WATER:
 					# FUN_00409820(*x, y, 1, 0x13): one droplet, then dies.
-					_emit_water_particles(next, 1)
+					if not visual_only:
+						_emit_water_particles(next, 1)
 					_remove_bird(i)
 					continue
 			BIRD_SHAPE:
@@ -758,7 +814,14 @@ func _update_birds(delta: float) -> void:
 					# pre-move position, then the shape dies. Shape id 7 (the
 					# 4x4 block, possible since rand(7) is rng & 7 = 0..7) also
 					# plays shipHit2 (0x4687fc, volume 0x5d) and splits into 4
-					# new shapes.
+					# new shapes. On the guest replica the contact effects and
+					# the split arrive as host events: the shape just dies.
+					if visual_only:
+						_remove_bird(i)
+						continue
+					if net_capture:
+						_captured.append({"kind": "dust", "pos": old_pos,
+								"count": SHAPE_TERRAIN_DUST, "owner": 0})
 					_emit_dust(old_pos, SHAPE_TERRAIN_DUST)
 					if _bird_counter[i] == SHAPE_SPLIT_ID:
 						EventBus.play_sfx_requested.emit("shipHit2", old_pos)
@@ -767,6 +830,9 @@ func _update_birds(delta: float) -> void:
 					continue
 				var ship := ship_at_cell(Vector2i(int(next.x), int(next.y)))
 				if ship != null:
+					if visual_only:
+						_remove_bird(i)
+						continue
 					# 0x40548b: marker (0xf0/0xf1) ship hit.
 					# 1. shipHit2 (0x4687fc, volume 100)
 					# 2. shield = max(0, shield - ftol(mult * 2000))
@@ -779,6 +845,9 @@ func _update_birds(delta: float) -> void:
 					ship.apply_damage(
 						SHAPE_SHIP_DAMAGE, velocity * SHAPE_SHIP_PUSH_FRACTION, 0
 					)
+					if net_capture:
+						_captured.append({"kind": "dust", "pos": old_pos,
+								"count": SHAPE_SHIP_DUST, "owner": 0})
 					_emit_dust(old_pos, SHAPE_SHIP_DUST)
 					if level_map != null \
 							and level_map.code_at(
@@ -790,7 +859,7 @@ func _update_birds(delta: float) -> void:
 				# 0x4056bb: a rand(3) == 0 roll (one chance in four; rand(3)
 				# is rng & 3) emits one type-0xff exhaust sparkle at the new
 				# position.
-				if randi() % SHAPE_SPARKLE_MODULUS == 0:
+				if not visual_only and randi() % SHAPE_SPARKLE_MODULUS == 0:
 					_emit_sparkle(next)
 
 		_bird_pos[i] = next
@@ -823,6 +892,10 @@ func _spawn_shape_split(old_pos: Vector2, parent_velocity: Vector2,
 		_bird_counter.append(shape)
 		_bird_type.append(BIRD_SHAPE)
 		_bird_owner.append(owner_id)
+		if net_capture:
+			_captured.append({"kind": "shape", "pos": _bird_pos[_bird_pos.size() - 1],
+					"vel": _bird_vel[_bird_vel.size() - 1], "counter": shape,
+					"type": BIRD_SHAPE, "owner": owner_id})
 
 func _remove_exhaust(index: int) -> void:
 	_exhaust_pos.remove_at(index)
@@ -880,11 +953,51 @@ func bubble_positions() -> PackedVector2Array:
 func bubble_velocities() -> PackedVector2Array:
 	return _bubble_vel
 
+## Host: every exhaust entry currently alive as [positions, velocities, types].
+func exhaust_snapshot() -> Dictionary:
+	return {"pos": _exhaust_pos.duplicate(), "vel": _exhaust_vel.duplicate(),
+			"type": _exhaust_type.duplicate()}
+
+## Host: alignment signature of the current bird pool (type, counter, owner,
+## rounded position) used by MatchNetwork to find which entries an event just
+## added, even when parts of the pool were already pruned by the 1500 cap.
+func bird_signature(i: int) -> int:
+	return hash([_bird_type[i], _bird_counter[i], _bird_owner[i],
+			snappedf(_bird_pos[i].x, 0.125), snappedf(_bird_pos[i].y, 0.125)])
+
+func bird_size() -> int:
+	return _bird_pos.size()
+
+func exhaust_size() -> int:
+	return _exhaust_pos.size()
+
+func bird_entry(i: int) -> Dictionary:
+	return {"pos": _bird_pos[i], "vel": _bird_vel[i],
+			"counter": _bird_counter[i], "type": _bird_type[i],
+			"owner": _bird_owner[i]}
+
+## Guest: removes the bird entries with the given signature (the ones an
+## EVENT replaced on the host, e.g. a shape that hit terrain).
+func remove_birds_where(types: PackedInt32Array, pos: PackedVector2Array) -> void:
+	for k in range(types.size()):
+		var best := -1
+		var best_dist := 0.0625
+		for i in range(_bird_pos.size()):
+			if _bird_type[i] != types[k]:
+				continue
+			var dist := _bird_pos[i].distance_to(pos[k])
+			if dist < best_dist:
+				best_dist = dist
+				best = i
+		if best >= 0:
+			_remove_bird(best)
+
 func clear() -> void:
 	_exhaust_pos.clear()
 	_exhaust_vel.clear()
 	_exhaust_type.clear()
 	_exhaust_spent.clear()
+	_captured.clear()
 	_bird_pos.clear()
 	_bird_vel.clear()
 	_bird_counter.clear()
