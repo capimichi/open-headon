@@ -672,9 +672,10 @@ The damage numbers of NOTE point 2 were already verified correct
       `online_server`.
 - [x] Match layer: `MatchNetwork` child of the online arena — host freeze before `READY`
       (10 s timeout), SNAPSHOT (74-byte ships, 26-byte projectiles), EVENT records (sfx,
-      particles, shapes, destroyed/spawned, projectile), INPUT, MATCH_RESULT; guest
-      interpolation (33 ms delay, snap > 48 px or alive change), projectile replicas by id,
-      `ParticlePool.visual_only`; single camera/HUD on the local ship, HUD slot 1 for the
+      explosion, EV_PARTICLES with every particle's exact host values, destroyed/spawned,
+      projectile), INPUT, MATCH_RESULT; guest interpolation (33 ms delay, snap > 48 px or
+      alive change), projectile replicas by id, `ParticlePool.visual_only` fed only by
+      `add_replica_particles`; single camera/HUD on the local ship, HUD slot 1 for the
       local player; Esc leaves the room without pause.
 - [x] Flow in `main.gd`: ONLINE_MENU / ONLINE_CODE / ONLINE_LOBBY states, host picks level
       then opens the room, guest gets level via `LOBBY_INFO`, disconnect / timeout messages,
@@ -683,7 +684,10 @@ The damage numbers of NOTE point 2 were already verified correct
       `tools/test_net_match` (+ `test_main_menu` / `test_main` updated).
 - [x] Live two-process check with `go run ./server` and `tools/live_online_peer.tscn` (host + guest
       headless over the real WebSocket link): room code, READY, guest input, projectile replicas,
-      disconnect message. Manual two-desktop-instances play-through still to do.
+      disconnect message. Manual two-desktop-instances play-through done 2026-12-31 against the
+      home-server relay (`wss://open-headon.michelecapicchioni.com/ws`): the guest's debris
+      differed from the host's, fixed by `EV_PARTICLES` (exact host values); re-check of the
+      fix on two desktop instances still to do.
 - [ ] Browser check of the online flow (needs `wss://` in production).
 - [ ] Follow-ups: online GET, more than 2 players, client prediction, full font glyphs.
 

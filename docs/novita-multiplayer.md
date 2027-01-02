@@ -352,8 +352,11 @@ torna a `ONLINE_MENU` senza voci in classifica.
 - Font completo: 15 glifi ASCII mancanti (v. §10); oggi le schermate online
   usano solo i glifi presenti.
 - La prova live è stata fatta con due processi headless (`tools/live_online_peer.tscn`,
-  v. §11) contro `go run ./server`; la prova interattiva con due finestre
-  desktop e gli screenshot delle schermate online non sono ancora stati fatti.
+  v. §11) contro `go run ./server`; il 2026-12-31 la partita reale con due istanze
+  desktop contro il relay del server di casa (`wss://open-headon.michelecapicchioni.com/ws`)
+  ha rivelato detriti in posizioni diverse tra i due schermi, risolto con `EV_PARTICLES`
+  (v. §5.2): resta da rifare la prova con due istanze desktop sulla build nuova; gli
+  screenshot delle schermate online non sono ancora stati fatti.
 
 ## 10. Font (sottotask utente)
 
